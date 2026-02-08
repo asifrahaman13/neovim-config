@@ -1226,6 +1226,16 @@ require('lazy').setup({
         update_focused_file = {
           enable = false,
         },
+        -- Force nvim-tree to use our background color
+        on_attach = function(bufnr)
+          -- When nvim-tree attaches, immediately fix colors
+          vim.defer_fn(function()
+            local bg_color = '#16181D'
+            local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+            local normal_fg = normal_hl.fg or 11252415
+            vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
+          end, 10)
+        end,
       }
 
       -- Keymap to toggle file explorer
