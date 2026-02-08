@@ -1221,6 +1221,20 @@ require('lazy').setup({
 
       -- Keymap to toggle file explorer
       vim.keymap.set('n', '<leader>e', ':NvimTreeToggle<CR>', { desc = 'Toggle file explorer' })
+      
+      -- Disable default netrw (Explore) and use nvim-tree instead
+      vim.g.loaded_netrw = 1
+      vim.g.loaded_netrwPlugin = 1
+      
+      -- Create :Explore command that opens nvim-tree
+      vim.api.nvim_create_user_command('Explore', function()
+        vim.cmd('NvimTreeOpen')
+      end, { desc = 'Open file explorer (nvim-tree)' })
+      
+      -- Also create shorter :E command
+      vim.api.nvim_create_user_command('E', function()
+        vim.cmd('NvimTreeOpen')
+      end, { desc = 'Open file explorer (nvim-tree)' })
     end,
   },
 
