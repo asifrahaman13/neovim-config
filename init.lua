@@ -1019,11 +1019,26 @@ require('lazy').setup({
           --  This will expand snippets if the LSP sent a snippet.
           ['<C-y>'] = cmp.mapping.confirm { select = true },
 
-          -- If you prefer more traditional completion keymaps,
-          -- you can uncomment the following lines
-          --['<CR>'] = cmp.mapping.confirm { select = true },
-          --['<Tab>'] = cmp.mapping.select_next_item(),
-          --['<S-Tab>'] = cmp.mapping.select_prev_item(),
+          -- Tab and Enter to accept completion (like Cursor/VS Code)
+          ['<CR>'] = cmp.mapping.confirm { select = true },
+          ['<Tab>'] = cmp.mapping(function(fallback)
+            if cmp.visible() then
+              cmp.select_next_item()
+            elseif luasnip.expand_or_locally_jumpable() then
+              luasnip.expand_or_jump()
+            else
+              fallback()
+            end
+          end, { 'i', 's' }),
+          ['<S-Tab>'] = cmp.mapping(function(fallback)
+            if cmp.visible() then
+              cmp.select_prev_item()
+            elseif luasnip.locally_jumpable(-1) then
+              luasnip.jump(-1)
+            else
+              fallback()
+            end
+          end, { 'i', 's' }),
 
           -- Manually trigger a completion from nvim-cmp.
           --  Generally you don't need this, because nvim-cmp will display
@@ -1115,10 +1130,14 @@ require('lazy').setup({
           vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
           vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
           vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'LineNr', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg_color })
+          -- Line numbers and signs (lighter gray for line numbers)
+          vim.api.nvim_set_hl(0, 'LineNr', { bg = bg_color, fg = '#3e4451' })
+          vim.api.nvim_set_hl(0, 'LineNrAbove', { bg = bg_color, fg = '#3e4451' })
+          vim.api.nvim_set_hl(0, 'LineNrBelow', { bg = bg_color, fg = '#3e4451' })
+          vim.api.nvim_set_hl(0, 'CursorLineNr', { bg = bg_color, fg = '#5c6370' })
           vim.api.nvim_set_hl(0, 'StatusLine', { bg = bg_color })
           vim.api.nvim_set_hl(0, 'StatusLineNC', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg_color })
           vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
           
           -- Remove the ~ signs in empty lines (EndOfBuffer)
@@ -1436,6 +1455,26 @@ require('lazy').setup({
   -- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
   -- init.lua. If you want these files, they are in the repository, so you can just download them and
   -- place them in the correct locations.
+
+  -- Auto pairs for brackets, quotes, etc.
+  {
+    'windwp/nvim-autopairs',
+    event = 'InsertEnter',
+    config = function()
+      require('nvim-autopairs').setup({
+        check_ts = true, -- Enable treesitter
+        ts_config = {
+          lua = { 'string' }, -- Don't add pairs in lua string treesitter nodes
+          javascript = { 'template_string' },
+        },
+      })
+      
+      -- Integrate with nvim-cmp
+      local cmp_autopairs = require('nvim-autopairs.completion.cmp')
+      local cmp = require('cmp')
+      cmp.event:on('confirm_done', cmp_autopairs.on_confirm_done())
+    end,
+  },
 
   -- NOTE: Next step on your Neovim journey: Add/Configure additional plugins for Kickstart
   --
