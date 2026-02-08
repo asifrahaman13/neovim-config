@@ -99,6 +99,9 @@ vim.opt.termguicolors = true
 -- Enable syntax highlighting
 vim.cmd('syntax on')
 
+-- Add line spacing (leading) for better readability
+vim.opt.linespace = 4
+
 -- [[ Setting options ]]
 -- See `:help vim.opt`
 -- NOTE: You can change these options as you wish!
