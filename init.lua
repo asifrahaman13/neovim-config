@@ -243,6 +243,48 @@ vim.opt.rtp:prepend(lazypath)
 --    :Lazy update
 
 -- NOTE: Here is where you install your plugins.
+
+-- Minimal Treesitter compatibility shim for plugins that still use old API
+if not package.loaded['nvim-treesitter.parsers'] then
+  package.loaded['nvim-treesitter.parsers'] = {
+    ft_to_lang = function(ft)
+      return vim.treesitter.language.get_lang(ft) or ft
+    end,
+    has_parser = function(lang)
+      local ok = pcall(vim.treesitter.language.inspect, lang or vim.bo.filetype)
+      return ok
+    end,
+    get_parser = function(bufnr, lang)
+      bufnr = bufnr or vim.api.nvim_get_current_buf()
+      if not lang then
+        local ft = vim.bo[bufnr].filetype
+        lang = vim.treesitter.language.get_lang(ft) or ft
+      end
+      local ok, parser = pcall(vim.treesitter.get_parser, bufnr, lang)
+      return ok and parser or nil
+    end,
+  }
+end
+
+-- Add nvim-treesitter.configs compatibility shim
+if not package.loaded['nvim-treesitter.configs'] then
+  package.loaded['nvim-treesitter.configs'] = {
+    is_enabled = function(mod, lang, bufnr)
+      -- Check if Treesitter highlighting is available for the language
+      if not lang then return false end
+      local ok = pcall(vim.treesitter.language.inspect, lang)
+      return ok
+    end,
+    get_module = function(mod)
+      -- Return a default enabled module config
+      return {
+        enable = true,
+        disable = {},
+      }
+    end,
+  }
+end
+
 require('lazy').setup({
   -- NOTE: Plugins can be added with a link (or for a github repo: 'owner/repo' link).
   'tpope/vim-sleuth', -- Detect tabstop and shiftwidth automatically
@@ -410,11 +452,14 @@ require('lazy').setup({
         -- You can put your default mappings / updates / etc. in here
         --  All the info you're looking for is in `:help telescope.setup()`
         --
-        -- defaults = {
-        --   mappings = {
-        --     i = { ['<c-enter>'] = 'to_fuzzy_refine' },
-        --   },
-        -- },
+        defaults = {
+          -- Improve Telescope appearance
+          layout_config = {
+            horizontal = {
+              preview_width = 0.55,
+            },
+          },
+        },
         -- pickers = {}
         extensions = {
           ['ui-select'] = {
@@ -1049,27 +1094,57 @@ require('lazy').setup({
         local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
         local normal_fg = normal_hl.fg
         
-        -- Modify background while keeping syntax foreground colors
-        vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
-        vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'LineNr', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'StatusLine', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'StatusLineNC', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
+        -- Function to apply all background colors
+        local function apply_bg_colors()
+          -- Modify background while keeping syntax foreground colors
+          vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
+          vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'LineNr', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'StatusLine', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'StatusLineNC', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
+          
+          -- Remove the ~ signs in empty lines (EndOfBuffer)
+          vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg_color, fg = bg_color })
+          
+          -- Telescope colors to match background
+          vim.api.nvim_set_hl(0, 'TelescopeNormal', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'TelescopeBorder', { bg = bg_color, fg = '#5c6370' })
+          vim.api.nvim_set_hl(0, 'TelescopePromptNormal', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'TelescopePromptBorder', { bg = bg_color, fg = '#5c6370' })
+          vim.api.nvim_set_hl(0, 'TelescopeResultsNormal', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'TelescopeResultsBorder', { bg = bg_color, fg = '#5c6370' })
+          vim.api.nvim_set_hl(0, 'TelescopePreviewNormal', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'TelescopePreviewBorder', { bg = bg_color, fg = '#5c6370' })
+          vim.api.nvim_set_hl(0, 'TelescopeTitle', { bg = bg_color, fg = '#61afef', bold = true })
+          
+          -- Clear LSP reference highlighting that makes everything white
+          vim.api.nvim_set_hl(0, 'LspReferenceText', { bg = '#2c313c', underline = false })
+          vim.api.nvim_set_hl(0, 'LspReferenceRead', { bg = '#2c313c', underline = false })
+          vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
+          
+          -- NvimTree backgrounds - ensure same color for all states
+          vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg_color, fg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg_color, fg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeStatusLine', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeStatusLineNC', { bg = bg_color })
+        end
         
-        -- Clear LSP reference highlighting that makes everything white
-        vim.api.nvim_set_hl(0, 'LspReferenceText', { bg = '#2c313c', underline = false })
-        vim.api.nvim_set_hl(0, 'LspReferenceRead', { bg = '#2c313c', underline = false })
-        vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
+        -- Apply colors initially
+        apply_bg_colors()
         
-        -- NvimTree backgrounds
-        vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg_color })
-        vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg_color, fg = bg_color })
-        vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
+        -- Reapply colors when entering any window to ensure consistency
+        vim.api.nvim_create_autocmd({ 'WinEnter', 'BufWinEnter', 'FileType' }, {
+          group = vim.api.nvim_create_augroup('PersistentBackground', { clear = true }),
+          callback = function()
+            apply_bg_colors()
+          end,
+        })
       end)
     end,
   },
