@@ -97,7 +97,7 @@ vim.g.have_nerd_font = false
 vim.opt.termguicolors = true
 
 -- Enable syntax highlighting
-vim.cmd('syntax on')
+vim.cmd 'syntax on'
 
 -- Add line spacing (leading) for better readability
 -- Note: This only works in GUI Neovim, not terminal Neovim
@@ -275,7 +275,9 @@ if not package.loaded['nvim-treesitter.configs'] then
   package.loaded['nvim-treesitter.configs'] = {
     is_enabled = function(mod, lang, bufnr)
       -- Check if Treesitter highlighting is available for the language
-      if not lang then return false end
+      if not lang then
+        return false
+      end
       local ok = pcall(vim.treesitter.language.inspect, lang)
       return ok
     end,
@@ -725,42 +727,42 @@ require('lazy').setup({
       capabilities.textDocument.semanticTokens = {
         dynamicRegistration = false,
         tokenTypes = {
-          "namespace",
-          "type",
-          "class",
-          "enum",
-          "interface",
-          "struct",
-          "typeParameter",
-          "parameter",
-          "variable",
-          "property",
-          "enumMember",
-          "event",
-          "function",
-          "method",
-          "macro",
-          "keyword",
-          "modifier",
-          "comment",
-          "string",
-          "number",
-          "regexp",
-          "operator",
+          'namespace',
+          'type',
+          'class',
+          'enum',
+          'interface',
+          'struct',
+          'typeParameter',
+          'parameter',
+          'variable',
+          'property',
+          'enumMember',
+          'event',
+          'function',
+          'method',
+          'macro',
+          'keyword',
+          'modifier',
+          'comment',
+          'string',
+          'number',
+          'regexp',
+          'operator',
         },
         tokenModifiers = {
-          "declaration",
-          "definition",
-          "readonly",
-          "static",
-          "deprecated",
-          "abstract",
-          "async",
-          "modification",
-          "documentation",
-          "defaultLibrary",
+          'declaration',
+          'definition',
+          'readonly',
+          'static',
+          'deprecated',
+          'abstract',
+          'async',
+          'modification',
+          'documentation',
+          'defaultLibrary',
         },
-        formats = { "relative" },
+        formats = { 'relative' },
       }
 
       -- Enable the following language servers
@@ -1088,108 +1090,88 @@ require('lazy').setup({
 
   { -- One Dark Pro colorscheme
     'olimorris/onedarkpro.nvim',
-    priority = 1000, -- Make sure to load this before all the other start plugins.
+    priority = 1000,
     config = function()
-      -- Load One Dark Pro theme with proper configuration
-      require('onedarkpro').setup({
+      -- 1️⃣ Setup OneDarkPro
+      require('onedarkpro').setup {
         colors = {
           onedark = {
             bg = '#16181D',
-          }
+          },
         },
         options = {
           transparency = false,
           terminal_colors = true,
         },
-        highlights = {
-          -- Force Normal highlight to use our background
-          Normal = { bg = '#16181D' },
-          NormalFloat = { bg = '#16181D' },
-          -- Lock all these to our background
-          SignColumn = { bg = '#16181D' },
-          EndOfBuffer = { bg = '#16181D', fg = '#16181D' },
-          WinSeparator = { bg = '#16181D', fg = '#16181D' },
-        },
-      })
+      }
 
+      -- 2️⃣ Apply colorscheme
       vim.cmd.colorscheme 'onedark_dark'
-      
-      -- Force the background immediately after colorscheme loads
-      vim.api.nvim_set_hl(0, 'Normal', { bg = '#16181D' })
-      vim.api.nvim_set_hl(0, 'NormalFloat', { bg = '#16181D' })
-      vim.api.nvim_set_hl(0, 'SignColumn', { bg = '#16181D' })
-      vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = '#16181D', fg = '#16181D' })
 
-      -- Apply background color while preserving foreground colors
-      vim.schedule(function()
-        local bg_color = '#16181D'
-        
-        -- Get the current Normal foreground to preserve it
-        local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
-        local normal_fg = normal_hl.fg
-        
-        -- Function to apply all background colors
-        local function apply_bg_colors()
-          -- Modify background while keeping syntax foreground colors
-          vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
-          vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
-          -- Line numbers and signs (lighter gray for line numbers)
-          vim.api.nvim_set_hl(0, 'LineNr', { bg = bg_color, fg = '#3e4451' })
-          vim.api.nvim_set_hl(0, 'LineNrAbove', { bg = bg_color, fg = '#3e4451' })
-          vim.api.nvim_set_hl(0, 'LineNrBelow', { bg = bg_color, fg = '#3e4451' })
-          vim.api.nvim_set_hl(0, 'CursorLineNr', { bg = bg_color, fg = '#5c6370' })
-          vim.api.nvim_set_hl(0, 'StatusLine', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'StatusLineNC', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
-          
-          -- Remove the ~ signs in empty lines (EndOfBuffer)
-          vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg_color, fg = bg_color })
-          
-          -- Telescope colors to match background
-          vim.api.nvim_set_hl(0, 'TelescopeNormal', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'TelescopeBorder', { bg = bg_color, fg = '#5c6370' })
-          vim.api.nvim_set_hl(0, 'TelescopePromptNormal', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'TelescopePromptBorder', { bg = bg_color, fg = '#5c6370' })
-          vim.api.nvim_set_hl(0, 'TelescopeResultsNormal', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'TelescopeResultsBorder', { bg = bg_color, fg = '#5c6370' })
-          vim.api.nvim_set_hl(0, 'TelescopePreviewNormal', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'TelescopePreviewBorder', { bg = bg_color, fg = '#5c6370' })
-          vim.api.nvim_set_hl(0, 'TelescopeTitle', { bg = bg_color, fg = '#61afef', bold = true })
-          
-          -- Clear LSP reference highlighting that makes everything white
-          vim.api.nvim_set_hl(0, 'LspReferenceText', { bg = '#2c313c', underline = false })
-          vim.api.nvim_set_hl(0, 'LspReferenceRead', { bg = '#2c313c', underline = false })
-          vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
-          
-          -- NvimTree backgrounds - ensure same color for all states
-          vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg_color, fg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg_color, fg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeStatusLine', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeStatusLineNC', { bg = bg_color })
-        end
-        
-        -- Apply colors initially
-        apply_bg_colors()
-        
-        -- Reapply colors when entering any window to ensure consistency
-        vim.api.nvim_create_autocmd({ 'WinEnter', 'BufWinEnter', 'FileType', 'BufEnter', 'WinNew', 'BufReadPost', 'BufRead' }, {
-          group = vim.api.nvim_create_augroup('PersistentBackground', { clear = true }),
-          callback = function()
-            apply_bg_colors()
-          end,
-        })
-        
-        -- Extra aggressive: use a timer to continuously check and reapply
-        local timer = vim.loop.new_timer()
-        timer:start(0, 200, vim.schedule_wrap(function()
-          apply_bg_colors()
-        end))
-      end)
+      -- 3️⃣ Function to apply persistent background/highlights
+      local function apply_custom_colors()
+        local bg = '#16181D'
+        local fg_keyword = '#c678dd'
+
+        -- Core editor highlights
+        vim.api.nvim_set_hl(0, 'Normal', { bg = bg })
+        vim.api.nvim_set_hl(0, 'NormalNC', { bg = bg }) -- inactive windows
+        vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg })
+        vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg })
+        vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg, fg = bg })
+        vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg })
+        vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg, fg = bg })
+
+        -- Line numbers
+        vim.api.nvim_set_hl(0, 'LineNr', { bg = bg, fg = '#3e4451' })
+        vim.api.nvim_set_hl(0, 'CursorLineNr', { bg = bg, fg = '#5c6370' })
+
+        -- Keywords
+        vim.api.nvim_set_hl(0, '@keyword.import', { fg = fg_keyword, bold = true })
+        vim.api.nvim_set_hl(0, '@keyword', { fg = fg_keyword })
+
+        -- LSP reference highlights
+        vim.api.nvim_set_hl(0, 'LspReferenceText', { bg = '#2c313c', underline = false })
+        vim.api.nvim_set_hl(0, 'LspReferenceRead', { bg = '#2c313c', underline = false })
+        vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
+
+        -- NvimTree / file explorer
+        vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg })
+        vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg })
+        vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg, fg = bg })
+        vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg, fg = bg })
+        vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg })
+        vim.api.nvim_set_hl(0, 'NvimTreeStatusLine', { bg = bg })
+        vim.api.nvim_set_hl(0, 'NvimTreeStatusLineNC', { bg = bg })
+
+        -- Telescope
+        vim.api.nvim_set_hl(0, 'TelescopeNormal', { bg = bg })
+        vim.api.nvim_set_hl(0, 'TelescopeBorder', { bg = bg, fg = '#5c6370' })
+        vim.api.nvim_set_hl(0, 'TelescopePromptNormal', { bg = bg })
+        vim.api.nvim_set_hl(0, 'TelescopePromptBorder', { bg = bg, fg = '#5c6370' })
+        vim.api.nvim_set_hl(0, 'TelescopeResultsNormal', { bg = bg })
+        vim.api.nvim_set_hl(0, 'TelescopeResultsBorder', { bg = bg, fg = '#5c6370' })
+        vim.api.nvim_set_hl(0, 'TelescopePreviewNormal', { bg = bg })
+        vim.api.nvim_set_hl(0, 'TelescopePreviewBorder', { bg = bg, fg = '#5c6370' })
+        vim.api.nvim_set_hl(0, 'TelescopeTitle', { bg = bg, fg = '#61afef', bold = true })
+
+        -- Terminal (ToggleTerm) highlights
+        vim.api.nvim_set_hl(0, 'Terminal', { bg = bg })
+      end
+
+      -- 4️⃣ Apply immediately
+      apply_custom_colors()
+
+      -- 5️⃣ Autocmd: reapply whenever a window, buffer, or filetype opens
+      local group = vim.api.nvim_create_augroup('PersistentColors', { clear = true })
+      vim.api.nvim_create_autocmd(
+        { 'WinEnter', 'BufWinEnter', 'BufEnter', 'FileType', 'WinNew', 'BufReadPost', 'BufRead' },
+        { group = group, callback = apply_custom_colors }
+      )
+
+      -- 6️⃣ Extra aggressive: timer to catch plugins that override colors
+      local timer = vim.loop.new_timer()
+      timer:start(0, 200, vim.schedule_wrap(apply_custom_colors))
     end,
   },
 
@@ -1245,7 +1227,7 @@ require('lazy').setup({
     config = function()
       -- Disable nvim-tree from changing highlights
       vim.g.nvim_tree_respect_buf_cwd = 1
-      
+
       require('nvim-tree').setup {
         view = {
           side = 'right', -- Show the tree on the right
@@ -1272,64 +1254,64 @@ require('lazy').setup({
         },
         -- Force nvim-tree to use our background color
         on_attach = function(bufnr)
-          local api = require('nvim-tree.api')
-          
+          local api = require 'nvim-tree.api'
+
           -- Default keybindings
           local function opts(desc)
             return { desc = 'nvim-tree: ' .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
           end
-          
+
           -- Essential keybindings
           vim.keymap.set('n', '<CR>', function()
             api.node.open.edit()
             -- Force background fix after opening file
             vim.defer_fn(function()
               local bg_color = '#16181D'
-              local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+              local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
               local normal_fg = normal_hl.fg or 11252415
               vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
             end, 50)
-          end, opts('Open'))
-          
+          end, opts 'Open')
+
           vim.keymap.set('n', 'o', function()
             api.node.open.edit()
             -- Force background fix after opening file
             vim.defer_fn(function()
               local bg_color = '#16181D'
-              local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+              local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
               local normal_fg = normal_hl.fg or 11252415
               vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
             end, 50)
-          end, opts('Open'))
-          
-          vim.keymap.set('n', '<2-LeftMouse>', api.node.open.edit, opts('Open'))
-          vim.keymap.set('n', 'v', api.node.open.vertical, opts('Open: Vertical Split'))
-          vim.keymap.set('n', 's', api.node.open.horizontal, opts('Open: Horizontal Split'))
-          vim.keymap.set('n', 't', api.node.open.tab, opts('Open: New Tab'))
-          vim.keymap.set('n', '<Tab>', api.node.open.preview, opts('Open Preview'))
-          vim.keymap.set('n', 'R', api.tree.reload, opts('Refresh'))
-          vim.keymap.set('n', 'a', api.fs.create, opts('Create'))
-          vim.keymap.set('n', 'd', api.fs.remove, opts('Delete'))
-          vim.keymap.set('n', 'r', api.fs.rename, opts('Rename'))
-          vim.keymap.set('n', 'x', api.fs.cut, opts('Cut'))
-          vim.keymap.set('n', 'c', api.fs.copy.node, opts('Copy'))
-          vim.keymap.set('n', 'p', api.fs.paste, opts('Paste'))
-          vim.keymap.set('n', 'y', api.fs.copy.filename, opts('Copy Name'))
-          vim.keymap.set('n', 'Y', api.fs.copy.relative_path, opts('Copy Relative Path'))
-          vim.keymap.set('n', 'gy', api.fs.copy.absolute_path, opts('Copy Absolute Path'))
-          vim.keymap.set('n', 'q', api.tree.close, opts('Close'))
-          vim.keymap.set('n', 'g?', api.tree.toggle_help, opts('Help'))
-          
+          end, opts 'Open')
+
+          vim.keymap.set('n', '<2-LeftMouse>', api.node.open.edit, opts 'Open')
+          vim.keymap.set('n', 'v', api.node.open.vertical, opts 'Open: Vertical Split')
+          vim.keymap.set('n', 's', api.node.open.horizontal, opts 'Open: Horizontal Split')
+          vim.keymap.set('n', 't', api.node.open.tab, opts 'Open: New Tab')
+          vim.keymap.set('n', '<Tab>', api.node.open.preview, opts 'Open Preview')
+          vim.keymap.set('n', 'R', api.tree.reload, opts 'Refresh')
+          vim.keymap.set('n', 'a', api.fs.create, opts 'Create')
+          vim.keymap.set('n', 'd', api.fs.remove, opts 'Delete')
+          vim.keymap.set('n', 'r', api.fs.rename, opts 'Rename')
+          vim.keymap.set('n', 'x', api.fs.cut, opts 'Cut')
+          vim.keymap.set('n', 'c', api.fs.copy.node, opts 'Copy')
+          vim.keymap.set('n', 'p', api.fs.paste, opts 'Paste')
+          vim.keymap.set('n', 'y', api.fs.copy.filename, opts 'Copy Name')
+          vim.keymap.set('n', 'Y', api.fs.copy.relative_path, opts 'Copy Relative Path')
+          vim.keymap.set('n', 'gy', api.fs.copy.absolute_path, opts 'Copy Absolute Path')
+          vim.keymap.set('n', 'q', api.tree.close, opts 'Close')
+          vim.keymap.set('n', 'g?', api.tree.toggle_help, opts 'Help')
+
           -- Navigation
-          vim.keymap.set('n', 'P', api.node.navigate.parent, opts('Parent Directory'))
-          vim.keymap.set('n', 'K', api.node.navigate.sibling.first, opts('First Sibling'))
-          vim.keymap.set('n', 'J', api.node.navigate.sibling.last, opts('Last Sibling'))
-          vim.keymap.set('n', '-', api.tree.change_root_to_parent, opts('Up'))
-          
+          vim.keymap.set('n', 'P', api.node.navigate.parent, opts 'Parent Directory')
+          vim.keymap.set('n', 'K', api.node.navigate.sibling.first, opts 'First Sibling')
+          vim.keymap.set('n', 'J', api.node.navigate.sibling.last, opts 'Last Sibling')
+          vim.keymap.set('n', '-', api.tree.change_root_to_parent, opts 'Up')
+
           -- When nvim-tree attaches, immediately fix colors
           vim.defer_fn(function()
             local bg_color = '#16181D'
-            local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+            local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
             local normal_fg = normal_hl.fg or 11252415
             vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
           end, 10)
@@ -1338,23 +1320,23 @@ require('lazy').setup({
 
       -- Keymap to toggle file explorer
       vim.keymap.set('n', '<leader>e', ':NvimTreeToggle<CR>', { desc = 'Toggle file explorer' })
-      
+
       -- Disable default netrw (Explore) and use nvim-tree instead
       vim.g.loaded_netrw = 1
       vim.g.loaded_netrwPlugin = 1
-      
+
       -- Create :Explore command that opens nvim-tree
       vim.api.nvim_create_user_command('Explore', function()
-        vim.cmd('NvimTreeOpen')
+        vim.cmd 'NvimTreeOpen'
       end, { desc = 'Open file explorer (nvim-tree)' })
-      
+
       -- Also create shorter :E command
       vim.api.nvim_create_user_command('E', function()
-        vim.cmd('NvimTreeOpen')
+        vim.cmd 'NvimTreeOpen'
       end, { desc = 'Open file explorer (nvim-tree)' })
-      
+
       -- Ensure background colors persist when nvim-tree opens/closes
-      vim.api.nvim_create_autocmd({'FileType'}, {
+      vim.api.nvim_create_autocmd({ 'FileType' }, {
         pattern = 'NvimTree',
         callback = function()
           local bg_color = '#16181D'
@@ -1369,41 +1351,41 @@ require('lazy').setup({
           vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
           vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
           vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
-          
+
           -- Force all windows to update
-          vim.cmd('redraw')
+          vim.cmd 'redraw'
         end,
       })
-      
+
       -- Also fix when NvimTree buffer is entered
-      vim.api.nvim_create_autocmd({'BufEnter'}, {
+      vim.api.nvim_create_autocmd({ 'BufEnter' }, {
         callback = function()
           if vim.bo.filetype == 'NvimTree' then
             -- Delay to ensure nvim-tree has finished setting up
             vim.defer_fn(function()
               local bg_color = '#16181D'
               -- Get current Normal fg to preserve syntax colors
-              local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+              local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
               local normal_fg = normal_hl.fg or 11252415
-              
+
               vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
               vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
               vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg_color, fg = bg_color })
               vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
               vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
-              vim.cmd('redraw')
+              vim.cmd 'redraw'
             end, 50)
           end
         end,
       })
-      
+
       -- Additional aggressive fix: reapply after any NvimTree* command
-      vim.api.nvim_create_autocmd({'User'}, {
+      vim.api.nvim_create_autocmd({ 'User' }, {
         pattern = 'NvimTree*',
         callback = function()
           vim.defer_fn(function()
             local bg_color = '#16181D'
-            local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+            local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
             local normal_fg = normal_hl.fg or 11252415
             vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
             vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
@@ -1417,7 +1399,23 @@ require('lazy').setup({
     'nvim-treesitter/nvim-treesitter',
     build = ':TSUpdate',
     opts = {
-      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'go', 'python', 'javascript', 'typescript' },
+      ensure_installed = {
+        'bash',
+        'c',
+        'diff',
+        'html',
+        'lua',
+        'luadoc',
+        'markdown',
+        'markdown_inline',
+        'query',
+        'vim',
+        'vimdoc',
+        'go',
+        'python',
+        'javascript',
+        'typescript',
+      },
       -- Autoinstall languages that are not installed
       auto_install = true,
       highlight = {
@@ -1431,14 +1429,14 @@ require('lazy').setup({
     },
     config = function(_, opts)
       -- Add Treesitter runtime queries to runtimepath
-      local treesitter_path = vim.fn.stdpath('data') .. '/lazy/nvim-treesitter'
+      local treesitter_path = vim.fn.stdpath 'data' .. '/lazy/nvim-treesitter'
       vim.opt.runtimepath:append(treesitter_path .. '/runtime')
-      
+
       -- Setup Treesitter with modern API
       vim.g.do_filetype_lua = 1
-      
+
       -- Enable Treesitter highlighting for all buffers
-      vim.api.nvim_create_autocmd({'BufReadPost', 'BufNewFile', 'FileType'}, {
+      vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile', 'FileType' }, {
         callback = function(args)
           local buf = args.buf
           local ft = vim.bo[buf].filetype
@@ -1465,18 +1463,33 @@ require('lazy').setup({
     'windwp/nvim-autopairs',
     event = 'InsertEnter',
     config = function()
-      require('nvim-autopairs').setup({
+      require('nvim-autopairs').setup {
         check_ts = true, -- Enable treesitter
         ts_config = {
           lua = { 'string' }, -- Don't add pairs in lua string treesitter nodes
           javascript = { 'template_string' },
         },
-      })
-      
+      }
+
       -- Integrate with nvim-cmp
-      local cmp_autopairs = require('nvim-autopairs.completion.cmp')
-      local cmp = require('cmp')
+      local cmp_autopairs = require 'nvim-autopairs.completion.cmp'
+      local cmp = require 'cmp'
       cmp.event:on('confirm_done', cmp_autopairs.on_confirm_done())
+    end,
+  },
+
+  { -- ToggleTerm
+    'akinsho/toggleterm.nvim',
+    version = '*',
+    config = function()
+      require('toggleterm').setup {
+        size = 15,
+        open_mapping = [[<c-\>]], -- Ctrl + \
+        direction = 'horizontal', -- floating terminal
+        float_opts = {
+          border = 'double',
+        },
+      }
     end,
   },
 
