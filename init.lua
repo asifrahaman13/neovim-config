@@ -1139,7 +1139,7 @@ require('lazy').setup({
         apply_bg_colors()
         
         -- Reapply colors when entering any window to ensure consistency
-        vim.api.nvim_create_autocmd({ 'WinEnter', 'BufWinEnter', 'FileType' }, {
+        vim.api.nvim_create_autocmd({ 'WinEnter', 'BufWinEnter', 'FileType', 'BufEnter', 'WinNew' }, {
           group = vim.api.nvim_create_augroup('PersistentBackground', { clear = true }),
           callback = function()
             apply_bg_colors()
@@ -1235,6 +1235,25 @@ require('lazy').setup({
       vim.api.nvim_create_user_command('E', function()
         vim.cmd('NvimTreeOpen')
       end, { desc = 'Open file explorer (nvim-tree)' })
+      
+      -- Ensure background colors persist when nvim-tree opens/closes
+      vim.api.nvim_create_autocmd({'FileType'}, {
+        pattern = 'NvimTree',
+        callback = function()
+          local bg_color = '#16181D'
+          -- Reapply all background colors
+          vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg_color, fg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg_color, fg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg_color, fg = bg_color })
+          vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
+          vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
+        end,
+      })
     end,
   },
 
