@@ -1199,6 +1199,9 @@ require('lazy').setup({
     'nvim-tree/nvim-tree.lua',
     dependencies = { 'nvim-tree/nvim-web-devicons' },
     config = function()
+      -- Disable nvim-tree from changing highlights
+      vim.g.nvim_tree_respect_buf_cwd = 1
+      
       require('nvim-tree').setup {
         view = {
           side = 'right', -- Show the tree on the right
@@ -1216,6 +1219,12 @@ require('lazy').setup({
             enable = false,
           },
           highlight_opened_files = 'none',
+        },
+        -- Prevent nvim-tree from setting its own highlights
+        hijack_netrw = true,
+        sync_root_with_cwd = false,
+        update_focused_file = {
+          enable = false,
         },
       }
 
@@ -1252,6 +1261,45 @@ require('lazy').setup({
           vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
           vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
           vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
+          
+          -- Force all windows to update
+          vim.cmd('redraw')
+        end,
+      })
+      
+      -- Also fix when NvimTree buffer is entered
+      vim.api.nvim_create_autocmd({'BufEnter'}, {
+        callback = function()
+          if vim.bo.filetype == 'NvimTree' then
+            -- Delay to ensure nvim-tree has finished setting up
+            vim.defer_fn(function()
+              local bg_color = '#16181D'
+              -- Get current Normal fg to preserve syntax colors
+              local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+              local normal_fg = normal_hl.fg or 11252415
+              
+              vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
+              vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
+              vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg_color, fg = bg_color })
+              vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
+              vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
+              vim.cmd('redraw')
+            end, 50)
+          end
+        end,
+      })
+      
+      -- Additional aggressive fix: reapply after any NvimTree* command
+      vim.api.nvim_create_autocmd({'User'}, {
+        pattern = 'NvimTree*',
+        callback = function()
+          vim.defer_fn(function()
+            local bg_color = '#16181D'
+            local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+            local normal_fg = normal_hl.fg or 11252415
+            vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
+            vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
+          end, 100)
         end,
       })
     end,
