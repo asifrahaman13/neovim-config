@@ -1154,12 +1154,18 @@ require('lazy').setup({
         apply_bg_colors()
         
         -- Reapply colors when entering any window to ensure consistency
-        vim.api.nvim_create_autocmd({ 'WinEnter', 'BufWinEnter', 'FileType', 'BufEnter', 'WinNew' }, {
+        vim.api.nvim_create_autocmd({ 'WinEnter', 'BufWinEnter', 'FileType', 'BufEnter', 'WinNew', 'BufReadPost', 'BufRead' }, {
           group = vim.api.nvim_create_augroup('PersistentBackground', { clear = true }),
           callback = function()
             apply_bg_colors()
           end,
         })
+        
+        -- Extra aggressive: use a timer to continuously check and reapply
+        local timer = vim.loop.new_timer()
+        timer:start(0, 200, vim.schedule_wrap(function()
+          apply_bg_colors()
+        end))
       end)
     end,
   },
@@ -1251,8 +1257,28 @@ require('lazy').setup({
           end
           
           -- Essential keybindings
-          vim.keymap.set('n', '<CR>', api.node.open.edit, opts('Open'))
-          vim.keymap.set('n', 'o', api.node.open.edit, opts('Open'))
+          vim.keymap.set('n', '<CR>', function()
+            api.node.open.edit()
+            -- Force background fix after opening file
+            vim.defer_fn(function()
+              local bg_color = '#16181D'
+              local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+              local normal_fg = normal_hl.fg or 11252415
+              vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
+            end, 50)
+          end, opts('Open'))
+          
+          vim.keymap.set('n', 'o', function()
+            api.node.open.edit()
+            -- Force background fix after opening file
+            vim.defer_fn(function()
+              local bg_color = '#16181D'
+              local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+              local normal_fg = normal_hl.fg or 11252415
+              vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
+            end, 50)
+          end, opts('Open'))
+          
           vim.keymap.set('n', '<2-LeftMouse>', api.node.open.edit, opts('Open'))
           vim.keymap.set('n', 'v', api.node.open.vertical, opts('Open: Vertical Split'))
           vim.keymap.set('n', 's', api.node.open.horizontal, opts('Open: Horizontal Split'))
