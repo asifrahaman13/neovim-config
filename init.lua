@@ -1082,9 +1082,24 @@ require('lazy').setup({
           transparency = false,
           terminal_colors = true,
         },
+        highlights = {
+          -- Force Normal highlight to use our background
+          Normal = { bg = '#16181D' },
+          NormalFloat = { bg = '#16181D' },
+          -- Lock all these to our background
+          SignColumn = { bg = '#16181D' },
+          EndOfBuffer = { bg = '#16181D', fg = '#16181D' },
+          WinSeparator = { bg = '#16181D', fg = '#16181D' },
+        },
       })
 
       vim.cmd.colorscheme 'onedark_dark'
+      
+      -- Force the background immediately after colorscheme loads
+      vim.api.nvim_set_hl(0, 'Normal', { bg = '#16181D' })
+      vim.api.nvim_set_hl(0, 'NormalFloat', { bg = '#16181D' })
+      vim.api.nvim_set_hl(0, 'SignColumn', { bg = '#16181D' })
+      vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = '#16181D', fg = '#16181D' })
 
       -- Apply background color while preserving foreground colors
       vim.schedule(function()
