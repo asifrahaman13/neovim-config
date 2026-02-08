@@ -93,6 +93,12 @@ vim.g.maplocalleader = ' '
 -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.g.have_nerd_font = false
 
+-- Enable true color support
+vim.opt.termguicolors = true
+
+-- Enable syntax highlighting
+vim.cmd('syntax on')
+
 -- [[ Setting options ]]
 -- See `:help vim.opt`
 -- NOTE: You can change these options as you wish!
@@ -235,7 +241,7 @@ vim.opt.rtp:prepend(lazypath)
 --
 --  To update plugins you can run
 --    :Lazy update
---
+
 -- NOTE: Here is where you install your plugins.
 require('lazy').setup({
   -- NOTE: Plugins can be added with a link (or for a github repo: 'owner/repo' link).
@@ -587,29 +593,30 @@ require('lazy').setup({
           --    See `:help CursorHold` for information about when this is executed
           --
           -- When you move your cursor, the highlights will be cleared (the second autocommand).
-          local client = vim.lsp.get_client_by_id(event.data.client_id)
-          if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
-            local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
-            vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-              buffer = event.buf,
-              group = highlight_augroup,
-              callback = vim.lsp.buf.document_highlight,
-            })
-
-            vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
-              buffer = event.buf,
-              group = highlight_augroup,
-              callback = vim.lsp.buf.clear_references,
-            })
-
-            vim.api.nvim_create_autocmd('LspDetach', {
-              group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
-              callback = function(event2)
-                vim.lsp.buf.clear_references()
-                vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
-              end,
-            })
-          end
+          -- DISABLED: This causes white text when LSP is active
+          -- local client = vim.lsp.get_client_by_id(event.data.client_id)
+          -- if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
+          --   local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
+          --   vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
+          --     buffer = event.buf,
+          --     group = highlight_augroup,
+          --     callback = vim.lsp.buf.document_highlight,
+          --   })
+          --
+          --   vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
+          --     buffer = event.buf,
+          --     group = highlight_augroup,
+          --     callback = vim.lsp.buf.clear_references,
+          --   })
+          --
+          --   vim.api.nvim_create_autocmd('LspDetach', {
+          --     group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
+          --     callback = function(event2)
+          --       vim.lsp.buf.clear_references()
+          --       vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+          --     end,
+          --   })
+          -- end
 
           -- The following code creates a keymap to toggle inlay hints in your
           -- code, if the language server you are using supports them
@@ -619,6 +626,12 @@ require('lazy').setup({
             map('<leader>th', function()
               vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
             end, '[T]oggle Inlay [H]ints')
+          end
+
+          -- Enable semantic token highlighting for enhanced syntax highlighting
+          if client and client.server_capabilities.semanticTokensProvider then
+            -- Semantic tokens are automatically enabled in Neovim 0.11+
+            -- No need to manually start them
           end
         end,
       })
@@ -659,6 +672,48 @@ require('lazy').setup({
       local capabilities = vim.lsp.protocol.make_client_capabilities()
       capabilities = vim.tbl_deep_extend('force', capabilities, require('cmp_nvim_lsp').default_capabilities())
 
+      -- Enable semantic token capabilities for enhanced syntax highlighting
+      capabilities.textDocument.semanticTokens = {
+        dynamicRegistration = false,
+        tokenTypes = {
+          "namespace",
+          "type",
+          "class",
+          "enum",
+          "interface",
+          "struct",
+          "typeParameter",
+          "parameter",
+          "variable",
+          "property",
+          "enumMember",
+          "event",
+          "function",
+          "method",
+          "macro",
+          "keyword",
+          "modifier",
+          "comment",
+          "string",
+          "number",
+          "regexp",
+          "operator",
+        },
+        tokenModifiers = {
+          "declaration",
+          "definition",
+          "readonly",
+          "static",
+          "deprecated",
+          "abstract",
+          "async",
+          "modification",
+          "documentation",
+          "defaultLibrary",
+        },
+        formats = { "relative" },
+      }
+
       -- Enable the following language servers
       --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
       --
@@ -670,16 +725,87 @@ require('lazy').setup({
       --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
       local servers = {
         -- clangd = {},
-        -- gopls = {},
-        -- pyright = {},
-        -- rust_analyzer = {},
-        -- ... etc. See `:help lspconfig-all` for a list of all the pre-configured LSPs
-        --
-        -- Some languages (like typescript) have entire language plugins that can be useful:
-        --    https://github.com/pmizio/typescript-tools.nvim
-        --
-        -- But for many setups, the LSP (`ts_ls`) will work just fine
-        -- ts_ls = {},
+        gopls = {
+          settings = {
+            gopls = {
+              gofumpt = true,
+              analyses = {
+                unusedparams = true,
+              },
+              staticcheck = true,
+              semanticTokens = true,
+              codelens = {
+                gc_details = false,
+                generate = true,
+                regenerate_cgo = true,
+                test = true,
+                tidy = true,
+                upgrade_dependency = true,
+                vendor = true,
+              },
+            },
+          },
+        },
+        pyright = {
+          settings = {
+            python = {
+              analysis = {
+                typeCheckingMode = 'basic',
+                autoSearchPaths = true,
+                useLibraryCodeForTypes = true,
+                diagnosticMode = 'workspace',
+              },
+            },
+          },
+        },
+        ts_ls = {
+          settings = {
+            typescript = {
+              inlayHints = {
+                includeInlayParameterNameHints = 'all',
+                includeInlayParameterNameHintsWhenArgumentMatchesName = false,
+                includeInlayFunctionParameterTypeHints = true,
+                includeInlayVariableTypeHints = true,
+                includeInlayPropertyDeclarationTypeHints = true,
+                includeInlayFunctionLikeReturnTypeHints = true,
+                includeInlayEnumMemberValueHints = true,
+              },
+              suggest = {
+                completeFunctionCalls = true,
+                includeAutomaticOptionalChainCompletions = true,
+              },
+              updateImportsOnFileMove = {
+                enabled = 'always',
+              },
+              preferences = {
+                includePackageJsonAutoImports = 'auto',
+                importModuleSpecifierPreference = 'shortest',
+              },
+            },
+            javascript = {
+              inlayHints = {
+                includeInlayParameterNameHints = 'all',
+                includeInlayParameterNameHintsWhenArgumentMatchesName = false,
+                includeInlayFunctionParameterTypeHints = true,
+                includeInlayVariableTypeHints = true,
+                includeInlayPropertyDeclarationTypeHints = true,
+                includeInlayFunctionLikeReturnTypeHints = true,
+                includeInlayEnumMemberValueHints = true,
+              },
+              suggest = {
+                completeFunctionCalls = true,
+                includeAutomaticOptionalChainCompletions = true,
+              },
+              updateImportsOnFileMove = {
+                enabled = 'always',
+              },
+              preferences = {
+                includePackageJsonAutoImports = 'auto',
+                importModuleSpecifierPreference = 'shortest',
+              },
+            },
+          },
+        },
         --
 
         lua_ls = {
@@ -714,6 +840,9 @@ require('lazy').setup({
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
         'stylua', -- Used to format Lua code
+        'gopls', -- Go language server
+        'pyright', -- Python language server
+        'typescript-language-server', -- TypeScript/JavaScript language server
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
@@ -893,25 +1022,55 @@ require('lazy').setup({
     end,
   },
 
-  { -- You can easily change to a different colorscheme.
-    -- Change the name of the colorscheme plugin below, and then
-    -- change the command in the config to whatever the name of that colorscheme is.
-    --
-    -- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
-    'folke/tokyonight.nvim',
+  { -- One Dark Pro colorscheme
+    'olimorris/onedarkpro.nvim',
     priority = 1000, -- Make sure to load this before all the other start plugins.
     config = function()
-      ---@diagnostic disable-next-line: missing-fields
-      require('tokyonight').setup {
-        styles = {
-          comments = { italic = false }, -- Disable italics in comments
+      -- Load One Dark Pro theme with proper configuration
+      require('onedarkpro').setup({
+        colors = {
+          onedark = {
+            bg = '#16181D',
+          }
         },
-      }
+        options = {
+          transparency = false,
+          terminal_colors = true,
+        },
+      })
 
-      -- Load the colorscheme here.
-      -- Like many other themes, this one has different styles, and you could load
-      -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-      vim.cmd.colorscheme 'tokyonight-night'
+      vim.cmd.colorscheme 'onedark_dark'
+
+      -- Apply background color while preserving foreground colors
+      vim.schedule(function()
+        local bg_color = '#16181D'
+        
+        -- Get the current Normal foreground to preserve it
+        local normal_hl = vim.api.nvim_get_hl(0, {name = 'Normal'})
+        local normal_fg = normal_hl.fg
+        
+        -- Modify background while keeping syntax foreground colors
+        vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
+        vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'LineNr', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'StatusLine', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'StatusLineNC', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
+        
+        -- Clear LSP reference highlighting that makes everything white
+        vim.api.nvim_set_hl(0, 'LspReferenceText', { bg = '#2c313c', underline = false })
+        vim.api.nvim_set_hl(0, 'LspReferenceRead', { bg = '#2c313c', underline = false })
+        vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
+        
+        -- NvimTree backgrounds
+        vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg_color })
+        vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg_color, fg = bg_color })
+        vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
+      end)
     end,
   },
 
@@ -955,13 +1114,46 @@ require('lazy').setup({
       --  Check out: https://github.com/echasnovski/mini.nvim
     end,
   },
+
+  { -- Material Design icons
+    'DaikyXendo/nvim-material-icon',
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+  },
+
+  { -- File explorer on the right
+    'nvim-tree/nvim-tree.lua',
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    config = function()
+      require('nvim-tree').setup {
+        view = {
+          side = 'right', -- Show the tree on the right
+          width = 30,
+        },
+        actions = {
+          open_file = {
+            quit_on_open = false, -- Keep tree open after opening a file
+          },
+        },
+        renderer = {
+          highlight_git = true,
+          root_folder_label = false,
+          indent_markers = {
+            enable = false,
+          },
+          highlight_opened_files = 'none',
+        },
+      }
+
+      -- Keymap to toggle file explorer
+      vim.keymap.set('n', '<leader>e', ':NvimTreeToggle<CR>', { desc = 'Toggle file explorer' })
+    end,
+  },
+
   { -- Highlight, edit, and navigate code
     'nvim-treesitter/nvim-treesitter',
     build = ':TSUpdate',
-    main = 'nvim-treesitter.configs', -- Sets main module to use for opts
-    -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
     opts = {
-      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' },
+      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'go', 'python', 'javascript', 'typescript' },
       -- Autoinstall languages that are not installed
       auto_install = true,
       highlight = {
@@ -969,10 +1161,29 @@ require('lazy').setup({
         -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
         --  If you are experiencing weird indenting issues, add the language to
         --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'ruby' },
+        additional_vim_regex_highlighting = false,
       },
       indent = { enable = true, disable = { 'ruby' } },
     },
+    config = function(_, opts)
+      -- Add Treesitter runtime queries to runtimepath
+      local treesitter_path = vim.fn.stdpath('data') .. '/lazy/nvim-treesitter'
+      vim.opt.runtimepath:append(treesitter_path .. '/runtime')
+      
+      -- Setup Treesitter with modern API
+      vim.g.do_filetype_lua = 1
+      
+      -- Enable Treesitter highlighting for all buffers
+      vim.api.nvim_create_autocmd({'BufReadPost', 'BufNewFile', 'FileType'}, {
+        callback = function(args)
+          local buf = args.buf
+          local ft = vim.bo[buf].filetype
+          if ft ~= '' and not vim.treesitter.highlighter.active[buf] then
+            pcall(vim.treesitter.start, buf, ft)
+          end
+        end,
+      })
+    end,
     -- There are additional nvim-treesitter modules that you can use to interact
     -- with nvim-treesitter. You should go explore a few and see what interests you:
     --
