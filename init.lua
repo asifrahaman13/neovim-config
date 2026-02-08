@@ -100,7 +100,8 @@ vim.opt.termguicolors = true
 vim.cmd('syntax on')
 
 -- Add line spacing (leading) for better readability
-vim.opt.linespace = 4
+-- Note: This only works in GUI Neovim, not terminal Neovim
+vim.opt.linespace = 12
 
 -- [[ Setting options ]]
 -- See `:help vim.opt`
