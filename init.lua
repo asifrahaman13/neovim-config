@@ -199,6 +199,19 @@ vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' }
 --  Use CTRL+<hjkl> to switch between windows
 --
 --  See `:help wincmd` for a list of all window commands
+--
+-- Vertical split
+vim.keymap.set('n', '<leader>v', '<C-w>v', { desc = 'Vertical Split' })
+
+-- Horizontal split (optional, nice to have)
+vim.keymap.set('n', '<leader>h', '<C-w>s', { desc = 'Horizontal Split' })
+
+-- Close current split
+vim.keymap.set('n', '<leader>x', '<C-w>c', { desc = 'Close Split' })
+
+-- Close all other splits
+vim.keymap.set('n', '<leader>o', '<C-w>o', { desc = 'Only Split' })
+
 vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
 vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
@@ -1135,6 +1148,15 @@ require('lazy').setup({
         vim.api.nvim_set_hl(0, 'LspReferenceRead', { bg = '#2c313c', underline = false })
         vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
 
+        -- 🔥 Python LSP semantic tokens (Pyright / Pylance)
+        vim.api.nvim_set_hl(0, '@lsp.type.namespace', { link = 'Keyword' })
+        vim.api.nvim_set_hl(0, '@lsp.type.module', { link = 'Keyword' })
+        vim.api.nvim_set_hl(0, '@lsp.type.keyword.python', { link = 'Keyword' })
+
+        vim.api.nvim_set_hl(0, 'LspSemanticTokenNamespace', { link = 'Keyword' })
+        vim.api.nvim_set_hl(0, 'LspSemanticTokenModule', { link = 'Keyword' })
+        vim.api.nvim_set_hl(0, 'LspSemanticTokenKeyword', { link = 'Keyword' })
+
         -- NvimTree / file explorer
         vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg })
         vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg })
@@ -1491,6 +1513,12 @@ require('lazy').setup({
         },
       }
     end,
+  },
+
+  -- Neovim tabs
+  {
+    'akinsho/bufferline.nvim',
+    dependencies = 'nvim-tree/nvim-web-devicons',
   },
 
   -- NOTE: Next step on your Neovim journey: Add/Configure additional plugins for Kickstart
