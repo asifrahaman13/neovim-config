@@ -154,7 +154,7 @@ vim.opt.splitbelow = true
 -- Sets how neovim will display certain whitespace characters in the editor.
 --  See `:help 'list'`
 --  and `:help 'listchars'`
-vim.opt.list = true
+vim.opt.list = false
 vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
 
 -- Preview substitutions live, as you type!
@@ -206,9 +206,6 @@ vim.keymap.set('n', '<leader>v', '<C-w>v', { desc = 'Vertical Split' })
 -- Horizontal split (optional, nice to have)
 vim.keymap.set('n', '<leader>h', '<C-w>s', { desc = 'Horizontal Split' })
 
--- Close current split
-vim.keymap.set('n', '<leader>x', '<C-w>c', { desc = 'Close Split' })
-
 -- Close all other splits
 vim.keymap.set('n', '<leader>o', '<C-w>o', { desc = 'Only Split' })
 
@@ -217,11 +214,31 @@ vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right win
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
 vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
+vim.keymap.set('n', '<Tab>', ':bnext<CR>')
+vim.keymap.set('n', '<S-Tab>', ':bprevious<CR>')
+
+-- Open specific terminals
+vim.keymap.set('n', '<leader>1', '<cmd>ToggleTerm 1<CR>')
+vim.keymap.set('n', '<leader>2', '<cmd>ToggleTerm 2<CR>')
+vim.keymap.set('n', '<leader>3', '<cmd>ToggleTerm 3<CR>')
+-- Toggle last terminal
+vim.keymap.set('n', '<leader>tt', '<cmd>ToggleTerm<CR>')
+vim.keymap.set('n', '<leader>tl', '<cmd>Telescope toggleterm<CR>', { desc = 'Terminal List' })
+
+vim.keymap.set('n', '<leader>x', function()
+  if #vim.fn.getbufinfo { buflisted = 1 } > 1 then
+    vim.cmd 'bnext'
+    vim.cmd 'bdelete #'
+  else
+    vim.cmd 'close'
+  end
+end, { desc = 'Close buffer (smart)' })
+
 -- NOTE: Some terminals have coliding keymaps or are not able to send distinct keycodes
 -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
 -- vim.keymap.set("n", "<C-S-l>", "<C-w>L", { desc = "Move window to the right" })
 -- vim.keymap.set("n", "<C-S-j>", "<C-w>J", { desc = "Move window to the lower" })
--- vim.keymap.set("n", "<C-S-k>", "<C-w>K", { desc = "Move window to the upper" })
+-- v/im.keymap.set("n", "<C-S-k>", "<C-w>K", { desc = "Move window to the upper" })
 
 -- [[ Basic Autocommands ]]
 --  See `:help lua-guide-autocommands`
@@ -490,6 +507,7 @@ require('lazy').setup({
       -- Enable Telescope extensions if they are installed
       pcall(require('telescope').load_extension, 'fzf')
       pcall(require('telescope').load_extension, 'ui-select')
+      pcall(require('telescope').load_extension, 'toggleterm')
 
       -- See `:help telescope.builtin`
       local builtin = require 'telescope.builtin'
@@ -1109,7 +1127,7 @@ require('lazy').setup({
       require('onedarkpro').setup {
         colors = {
           onedark = {
-            bg = '#16181D',
+            bg = '#16181c',
           },
         },
         options = {
@@ -1123,7 +1141,7 @@ require('lazy').setup({
 
       -- 3️⃣ Function to apply persistent background/highlights
       local function apply_custom_colors()
-        local bg = '#16181D'
+        local bg = '#16181c'
         local fg_keyword = '#c678dd'
 
         -- Core editor highlights
@@ -1140,7 +1158,7 @@ require('lazy').setup({
         vim.api.nvim_set_hl(0, 'CursorLineNr', { bg = bg, fg = '#5c6370' })
 
         -- Keywords
-        vim.api.nvim_set_hl(0, '@keyword.import', { fg = fg_keyword, bold = true })
+        vim.api.nvim_set_hl(0, '@keyword.import', { fg = fg_keyword })
         vim.api.nvim_set_hl(0, '@keyword', { fg = fg_keyword })
 
         -- LSP reference highlights
@@ -1514,11 +1532,100 @@ require('lazy').setup({
       }
     end,
   },
+  { -- ToggleTerm
+    'akinsho/toggleterm.nvim',
+    version = '*',
+    config = function()
+      require('toggleterm').setup {
+        size = 15,
+        open_mapping = [[<c-\>]], -- Ctrl + \
+        direction = 'horizontal', -- floating terminal
+        float_opts = {
+          border = 'double',
+        },
+      }
+    end,
+  },
 
-  -- Neovim tabs
+  {
+    'akinsho/toggleterm.nvim',
+    version = '*',
+    config = function()
+      require('toggleterm').setup {
+        size = 15,
+        open_mapping = [[<c-\>]],
+        direction = 'horizontal', -- 🔥 BEST (VS Code style popup)
+        float_opts = {
+          border = 'rounded',
+        },
+      }
+
+      -- Keymaps for multiple terminals
+      vim.keymap.set('n', '<leader>1', '<cmd>ToggleTerm 1<CR>')
+      vim.keymap.set('n', '<leader>2', '<cmd>ToggleTerm 2<CR>')
+      vim.keymap.set('n', '<leader>3', '<cmd>ToggleTerm 3<CR>')
+
+      -- Toggle last terminal
+      vim.keymap.set('n', '<leader>tt', '<cmd>ToggleTerm<CR>')
+
+      -- 🔥 Terminal list (LIKE VS CODE)
+      vim.keymap.set('n', '<leader>tl', '<cmd>Telescope toggleterm<CR>')
+    end,
+  },
+  -- Neovim tabstop
   {
     'akinsho/bufferline.nvim',
+    version = '*',
     dependencies = 'nvim-tree/nvim-web-devicons',
+    config = function()
+      require('bufferline').setup {
+        options = {
+          diagnostics = 'nvim_lsp',
+          separator_style = 'slant',
+        },
+      }
+    end,
+  },
+
+  -- For the inline documentation
+  {
+    'nvimdev/lspsaga.nvim',
+    event = 'LspAttach',
+    dependencies = {
+      'nvim-tree/nvim-web-devicons',
+      'nvim-treesitter/nvim-treesitter',
+    },
+    config = function()
+      require('lspsaga').setup {
+        ui = {
+          border = 'rounded',
+          code_action = '💡',
+        },
+        lightbulb = {
+          enable = false,
+        },
+        symbol_in_winbar = {
+          enable = false,
+        },
+      }
+
+      local keymap = vim.keymap.set
+
+      -- Hover documentation
+      keymap('n', 'K', '<cmd>Lspsaga hover_doc<CR>', { desc = 'Hover Documentation' })
+
+      -- Code actions
+      keymap('n', '<leader>ca', '<cmd>Lspsaga code_action<CR>', { desc = 'Code Action' })
+
+      -- Rename
+      keymap('n', '<leader>rn', '<cmd>Lspsaga rename<CR>', { desc = 'Rename Symbol' })
+
+      -- Finder (references + definitions popup)
+      keymap('n', 'gh', '<cmd>Lspsaga lsp_finder<CR>', { desc = 'LSP Finder' })
+
+      -- Show line diagnostics
+      keymap('n', '<leader>sd', '<cmd>Lspsaga show_line_diagnostics<CR>', { desc = 'Line Diagnostics' })
+    end,
   },
 
   -- NOTE: Next step on your Neovim journey: Add/Configure additional plugins for Kickstart
