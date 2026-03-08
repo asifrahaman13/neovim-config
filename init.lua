@@ -1152,6 +1152,8 @@ require('lazy').setup({
         vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg, fg = bg })
         vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg })
         vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg, fg = bg })
+        -- Set visual selection color
+        vim.api.nvim_set_hl(0, 'Visual', { bg = '#44475a', fg = 'NONE' }) -- Set visual selection color
 
         -- Line numbers
         vim.api.nvim_set_hl(0, 'LineNr', { bg = bg, fg = '#3e4451' })
@@ -1587,6 +1589,41 @@ require('lazy').setup({
     end,
   },
 
+  -- Auto save
+  {
+    'okuuva/auto-save.nvim',
+    config = function()
+      require('auto-save').setup {
+        enabled = true,
+        trigger_events = { 'InsertLeave', 'FocusLost', 'BufLeave' }, -- when to save
+        debounce_delay = 200, -- delay in ms
+        execution_message = {
+          enabled = true, -- disable "auto saved" msg
+        },
+        condition = function(buf)
+          return vim.bo[buf].modified and vim.fn.expand '%' ~= ''
+        end,
+      }
+    end,
+  },
+
+  -- File explorere neovim
+  {
+    'goolord/alpha-nvim',
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    config = function()
+      local alpha = require 'alpha'
+      local dashboard = require 'alpha.themes.dashboard'
+
+      dashboard.section.buttons.val = {
+        dashboard.button('r', '  Recent files', ':Telescope oldfiles<CR>'),
+        dashboard.button('f', '  Find file', ':Telescope find_files<CR>'),
+        dashboard.button('q', '  Quit', ':qa<CR>'),
+      }
+
+      alpha.setup(dashboard.opts)
+    end,
+  },
   -- For the inline documentation
   {
     'nvimdev/lspsaga.nvim',
