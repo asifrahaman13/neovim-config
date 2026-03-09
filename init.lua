@@ -90,14 +90,28 @@ P.S. You can delete this when you're done too. It's your config now! :)
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
+-- Set BEDROCK_KEYS for Avante using environment variables
+if vim.env.AWS_ACCESS_KEY_ID and vim.env.AWS_SECRET_ACCESS_KEY and vim.env.AWS_DEFAULT_REGION then
+  vim.env.BEDROCK_KEYS = vim.env.AWS_ACCESS_KEY_ID .. "," .. vim.env.AWS_SECRET_ACCESS_KEY .. "," .. vim.env.AWS_DEFAULT_REGION
+else
+  vim.notify("Warning: AWS environment variables not found. Avante Bedrock provider may not work.", vim.log.levels.WARN)
+end
+
+-- Use the compiled curl for Avante by modifying PATH
+-- This ensures curl 8.10.1 is used for AWS signature v4 support
+if vim.fn.filereadable('/tmp/curl-8.10.1/src/curl') == 1 then
+  vim.env.PATH = "/tmp/curl-8.10.1/src:" .. (vim.env.PATH or "")
+end
+
 -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.g.have_nerd_font = false
 
 -- Enable true color support
 vim.opt.termguicolors = true
 
--- Enable syntax highlighting
+-- Enable syntax highlighting (but let Treesitter take precedence for supported languages)
 vim.cmd 'syntax on'
+
 
 -- Add line spacing (leading) for better readability
 -- Note: This only works in GUI Neovim, not terminal Neovim
@@ -710,11 +724,11 @@ require('lazy').setup({
             end, '[T]oggle Inlay [H]ints')
           end
 
-          -- Enable semantic token highlighting for enhanced syntax highlighting
-          if client and client.server_capabilities.semanticTokensProvider then
-            -- Semantic tokens are automatically enabled in Neovim 0.11+
-            -- No need to manually start them
-          end
+          -- Enable semantic tokens for Python to ensure import highlighting works
+          -- Note: This may override some Treesitter highlights, but ensures imports are highlighted
+          -- if vim.bo[event.buf].filetype == 'python' and client then
+          --   client.server_capabilities.semanticTokensProvider = false
+          -- end
         end,
       })
 
@@ -1162,6 +1176,9 @@ require('lazy').setup({
         -- Keywords
         vim.api.nvim_set_hl(0, '@keyword.import', { fg = fg_keyword })
         vim.api.nvim_set_hl(0, '@keyword', { fg = fg_keyword })
+        -- Ensure import keywords are highlighted in Python
+        vim.api.nvim_set_hl(0, 'pythonImport', { fg = fg_keyword })
+        vim.api.nvim_set_hl(0, 'pythonFrom', { fg = fg_keyword })
 
         -- LSP reference highlights
         vim.api.nvim_set_hl(0, 'LspReferenceText', { bg = '#2c313c', underline = false })
@@ -1169,9 +1186,9 @@ require('lazy').setup({
         vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
 
         -- 🔥 Python LSP semantic tokens (Pyright / Pylance)
-        vim.api.nvim_set_hl(0, '@lsp.type.namespace', { link = 'Keyword' })
-        vim.api.nvim_set_hl(0, '@lsp.type.module', { link = 'Keyword' })
-        vim.api.nvim_set_hl(0, '@lsp.type.keyword.python', { link = 'Keyword' })
+        vim.api.nvim_set_hl(0, '@lsp.type.namespace', { link = '@keyword' })
+        vim.api.nvim_set_hl(0, '@lsp.type.module', { link = '@keyword' })
+        vim.api.nvim_set_hl(0, '@lsp.type.keyword.python', { link = '@keyword' })
 
         vim.api.nvim_set_hl(0, 'LspSemanticTokenNamespace', { link = 'Keyword' })
         vim.api.nvim_set_hl(0, 'LspSemanticTokenModule', { link = 'Keyword' })
@@ -1465,7 +1482,7 @@ require('lazy').setup({
         -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
         --  If you are experiencing weird indenting issues, add the language to
         --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = false,
+        additional_vim_regex_highlighting = { 'python' }, -- Enable Vim regex highlighting for Python to fix import highlighting
       },
       indent = { enable = true, disable = { 'ruby' } },
     },
@@ -1485,6 +1502,15 @@ require('lazy').setup({
           if ft ~= '' and not vim.treesitter.highlighter.active[buf] then
             pcall(vim.treesitter.start, buf, ft)
           end
+        end,
+      })
+
+      -- Ensure Python import highlighting works
+      vim.api.nvim_create_autocmd('FileType', {
+        pattern = 'python',
+        callback = function()
+          -- Define Treesitter highlight groups for Python imports
+          vim.api.nvim_set_hl(0, '@keyword.import', { fg = '#c678dd' }) -- Purple color for imports
         end,
       })
     end,
@@ -1663,6 +1689,73 @@ require('lazy').setup({
       -- Show line diagnostics
       keymap('n', '<leader>sd', '<cmd>Lspsaga show_line_diagnostics<CR>', { desc = 'Line Diagnostics' })
     end,
+  },
+
+  -- Avante AI coding assistant
+  {
+    'yetone/avante.nvim',
+    event = 'VeryLazy',
+    lazy = false,
+    version = false, -- Set this to "*" to always pull the latest release version, or set it to false to update to the latest commit.
+    opts = {
+      -- add any opts here
+      provider = 'bedrock', -- Use AWS Bedrock with provided credentials
+      providers = {
+        bedrock = {
+          model = 'us.anthropic.claude-sonnet-4-20250514-v1:0',
+          extra_request_body = {
+            temperature = 0,
+            max_tokens = 4096,
+          },
+        },
+        -- Alternative Claude configuration (if needed)
+        claude = {
+          endpoint = 'https://api.anthropic.com',
+          model = 'claude-3-5-sonnet-20241022',
+          extra_request_body = {
+            temperature = 0,
+            max_tokens = 4096,
+          },
+        },
+      },
+    },
+    -- if you want to build from source then do `make BUILD_FROM_SOURCE=true`
+    build = 'make',
+    -- build = "powershell -ExecutionPolicy Bypass -File Build.ps1 -BuildFromSource false" -- for windows
+    dependencies = {
+      'stevearc/dressing.nvim',
+      'nvim-lua/plenary.nvim',
+      'MunifTanjim/nui.nvim',
+      -- The below dependencies are optional,
+      'hrsh7th/nvim-cmp', -- autocompletion for avante commands and mentions
+      'nvim-tree/nvim-web-devicons', -- or echasnovski/mini.icons
+      'zbirenbaum/copilot.lua', -- for providers='copilot'
+      {
+        -- support for image pasting
+        'HakonHarnes/img-clip.nvim',
+        event = 'VeryLazy',
+        opts = {
+          -- recommended settings
+          default = {
+            embed_image_as_base64 = false,
+            prompt_for_file_name = false,
+            drag_and_drop = {
+              insert_mode = true,
+            },
+            -- required for Windows users
+            use_absolute_path = true,
+          },
+        },
+      },
+      {
+        -- Make sure to set this up properly if you have lazy=true
+        'MeanderingProgrammer/render-markdown.nvim',
+        opts = {
+          file_types = { 'markdown', 'Avante' },
+        },
+        ft = { 'markdown', 'Avante' },
+      },
+    },
   },
 
   -- NOTE: Next step on your Neovim journey: Add/Configure additional plugins for Kickstart
