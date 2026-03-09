@@ -1505,14 +1505,42 @@ require('lazy').setup({
         end,
       })
 
-      -- Ensure Python import highlighting works
-      vim.api.nvim_create_autocmd('FileType', {
-        pattern = 'python',
+      -- Fix Python import highlighting with OneDark Pro theme
+      local function fix_python_imports()
+        -- OneDark Pro colors
+        local yellow = '#e5c07b'  -- For module names
+        local purple = '#c678dd'  -- For import keywords (OneDarkPro purple/violet)
+
+        -- Import keywords (import, from, as) should be purple like other keywords
+        vim.api.nvim_set_hl(0, '@keyword.import', { fg = purple })
+        vim.api.nvim_set_hl(0, '@keyword.import.python', { fg = purple })
+        vim.api.nvim_set_hl(0, '@include.python', { fg = purple })
+        vim.api.nvim_set_hl(0, '@odp.import_from.python', { fg = purple })
+
+        -- Module names should be yellow (like in Cursor's OneDarkPro)
+        vim.api.nvim_set_hl(0, '@odp.import_module.python', { fg = yellow })
+        vim.api.nvim_set_hl(0, '@module', { fg = yellow })
+        vim.api.nvim_set_hl(0, '@module.python', { fg = yellow })
+      end
+
+      -- Apply fix after colorscheme loads
+      vim.api.nvim_create_autocmd('ColorScheme', {
         callback = function()
-          -- Define Treesitter highlight groups for Python imports
-          vim.api.nvim_set_hl(0, '@keyword.import', { fg = '#c678dd' }) -- Purple color for imports
+          -- Small delay to ensure OneDarkPro highlights are set first
+          vim.defer_fn(fix_python_imports, 10)
         end,
       })
+
+      -- Apply fix when opening Python files
+      vim.api.nvim_create_autocmd('FileType', {
+        pattern = 'python',
+        callback = fix_python_imports,
+      })
+
+      -- Apply fix immediately if we're already using OneDarkPro
+      if vim.g.colors_name and vim.g.colors_name:match('onedark') then
+        fix_python_imports()
+      end
     end,
     -- There are additional nvim-treesitter modules that you can use to interact
     -- with nvim-treesitter. You should go explore a few and see what interests you:
