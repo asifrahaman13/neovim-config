@@ -1577,58 +1577,79 @@ require('lazy').setup({
     end,
   },
 
-  { -- ToggleTerm
+  { -- Enhanced ToggleTerm with multiple terminal support
     'akinsho/toggleterm.nvim',
     version = '*',
+    dependencies = { 'nvim-telescope/telescope.nvim' },
     config = function()
       require('toggleterm').setup {
         size = 15,
-        open_mapping = [[<c-\>]], -- Ctrl + \
-        direction = 'horizontal', -- floating terminal
-        float_opts = {
-          border = 'double',
-        },
-      }
-    end,
-  },
-  { -- ToggleTerm
-    'akinsho/toggleterm.nvim',
-    version = '*',
-    config = function()
-      require('toggleterm').setup {
-        size = 15,
-        open_mapping = [[<c-\>]], -- Ctrl + \
-        direction = 'horizontal', -- floating terminal
-        float_opts = {
-          border = 'double',
-        },
-      }
-    end,
-  },
-
-  {
-    'akinsho/toggleterm.nvim',
-    version = '*',
-    config = function()
-      require('toggleterm').setup {
-        size = 15,
-        open_mapping = [[<c-\>]],
-        direction = 'horizontal', -- 🔥 BEST (VS Code style popup)
+        open_mapping = [[<c-\>]], -- Ctrl + \ for main terminal
+        direction = 'horizontal',
         float_opts = {
           border = 'rounded',
+          winblend = 3,
         },
+        shade_terminals = true,
+        start_in_insert = true,
+        close_on_exit = true,
       }
 
-      -- Keymaps for multiple terminals
-      vim.keymap.set('n', '<leader>1', '<cmd>ToggleTerm 1<CR>')
-      vim.keymap.set('n', '<leader>2', '<cmd>ToggleTerm 2<CR>')
-      vim.keymap.set('n', '<leader>3', '<cmd>ToggleTerm 3<CR>')
+      -- Multiple terminal keymaps (1-9 terminals!)
+      for i = 1, 9 do
+        vim.keymap.set('n', '<leader>' .. i, '<cmd>ToggleTerm ' .. i .. '<CR>',
+          { desc = 'Toggle Terminal ' .. i })
+      end
 
-      -- Toggle last terminal
-      vim.keymap.set('n', '<leader>tt', '<cmd>ToggleTerm<CR>')
+      -- Additional terminal management
+      vim.keymap.set('n', '<leader>tt', '<cmd>ToggleTerm<CR>', { desc = 'Toggle Last Terminal' })
+      vim.keymap.set('n', '<leader>tv', '<cmd>ToggleTerm direction=vertical<CR>', { desc = 'Vertical Terminal' })
+      vim.keymap.set('n', '<leader>tf', '<cmd>ToggleTerm direction=float<CR>', { desc = 'Floating Terminal' })
 
-      -- 🔥 Terminal list (LIKE VS CODE)
-      vim.keymap.set('n', '<leader>tl', '<cmd>Telescope toggleterm<CR>')
+      -- Custom terminal list (since telescope-toggleterm might not be available)
+      vim.keymap.set('n', '<leader>tl', function()
+        local terminals = {}
+        for i = 1, 9 do
+          local term = require('toggleterm.terminal').get(i)
+          if term then
+            table.insert(terminals, {
+              id = i,
+              cmd = term.cmd or 'bash',
+              dir = term.dir or vim.fn.getcwd(),
+              active = term:is_open()
+            })
+          end
+        end
+
+        if #terminals == 0 then
+          print("No terminals created yet. Use <leader>1-9 to create terminals.")
+          return
+        end
+
+        vim.ui.select(terminals, {
+          prompt = 'Select Terminal:',
+          format_item = function(item)
+            local status = item.active and "🟢" or "⭕"
+            return string.format("%s Terminal %d (%s) - %s", status, item.id, item.cmd, item.dir)
+          end,
+        }, function(choice)
+          if choice then
+            vim.cmd('ToggleTerm ' .. choice.id)
+          end
+        end)
+      end, { desc = 'List All Terminals' })
+
+      -- Terminal mode keymaps for easy navigation
+      vim.keymap.set('t', '<C-h>', '<C-\\><C-N><C-w>h', { desc = 'Navigate left from terminal' })
+      vim.keymap.set('t', '<C-j>', '<C-\\><C-N><C-w>j', { desc = 'Navigate down from terminal' })
+      vim.keymap.set('t', '<C-k>', '<C-\\><C-N><C-w>k', { desc = 'Navigate up from terminal' })
+      vim.keymap.set('t', '<C-l>', '<C-\\><C-N><C-w>l', { desc = 'Navigate right from terminal' })
+
+      -- Quick terminal switching in terminal mode
+      for i = 1, 9 do
+        vim.keymap.set('t', '<C-' .. i .. '>', '<C-\\><C-N><cmd>ToggleTerm ' .. i .. '<CR>',
+          { desc = 'Switch to Terminal ' .. i })
+      end
     end,
   },
   -- Neovim tabstop
