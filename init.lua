@@ -1292,6 +1292,9 @@ require('lazy').setup({
           side = 'right', -- Show the tree on the right
           width = 30,
         },
+        filters = {
+          dotfiles = false,  -- Show dotfiles (like .env, .gitignore, etc.)
+        },
         actions = {
           open_file = {
             quit_on_open = false, -- Keep tree open after opening a file
@@ -1728,6 +1731,31 @@ require('lazy').setup({
     opts = {
       -- add any opts here
       provider = 'bedrock', -- Use AWS Bedrock with provided credentials
+      auto_suggestions = true, -- Enable auto inline suggestions
+      auto_set_keymaps = true, -- Automatically set up keymaps
+      auto_set_highlight_group = true, -- Auto set highlight groups
+      suggestions = {
+        enabled = true, -- Enable suggestions
+        auto_trigger = true, -- Auto trigger suggestions while typing
+        debounce = 150, -- Debounce time in milliseconds
+      },
+      hints = { enabled = true }, -- Enable hints
+      windows = {
+        position = "right", -- Position of avante window
+        wrap = true, -- Enable line wrapping
+        width = 30, -- Window width percentage
+        sidebar_header = {
+          align = "center", -- left, center, right for title
+          rounded = true,
+        },
+      },
+      highlights = {
+        diff = {
+          current = "DiffText",
+          incoming = "DiffAdd",
+        },
+      },
+      --- @alias Provider "claude" | "openai" | "azure" | "gemini" | "cohere" | "copilot" | "bedrock" | [string]
       providers = {
         bedrock = {
           model = 'us.anthropic.claude-sonnet-4-20250514-v1:0',
@@ -1744,6 +1772,44 @@ require('lazy').setup({
             temperature = 0,
             max_tokens = 4096,
           },
+        },
+      },
+      behaviour = {
+        auto_suggestions = true, -- Experimental stage
+        auto_set_keymaps = true,
+        auto_apply_diff_after_generation = false,
+        support_paste_from_clipboard = false,
+      },
+      mappings = {
+        --- @class AvanteConflictMappings
+        diff = {
+          ours = "co",
+          theirs = "ct",
+          all_theirs = "ca",
+          both = "cb",
+          cursor = "cc",
+          next = "]x",
+          prev = "[x",
+        },
+        suggestion = {
+          accept = "<M-l>",
+          next = "<M-]>",
+          prev = "<M-[>",
+          dismiss = "<C-]>",
+        },
+        jump = {
+          next = "]]",
+          prev = "[[",
+        },
+        submit = {
+          normal = "<CR>",
+          insert = "<C-s>",
+        },
+        sidebar = {
+          apply_all = "A",
+          apply_cursor = "a",
+          switch_windows = "<Tab>",
+          reverse_switch_windows = "<S-Tab>",
         },
       },
     },
