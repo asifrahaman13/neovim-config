@@ -177,6 +177,9 @@ vim.opt.inccommand = 'split'
 -- Show which line your cursor is on
 vim.opt.cursorline = true
 
+-- Auto-read files when changed outside of Neovim (for git stash/pop)
+vim.opt.autoread = true
+
 -- Minimal number of screen lines to keep above and below the cursor.
 vim.opt.scrolloff = 10
 
@@ -265,6 +268,26 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
   callback = function()
     vim.highlight.on_yank()
+  end,
+})
+
+-- Auto-reload buffers when files change externally (git stash/pop)
+vim.api.nvim_create_autocmd({ "BufEnter", "CursorHold", "CursorHoldI", "FocusGained" }, {
+  desc = 'Check for file changes and reload buffers',
+  group = vim.api.nvim_create_augroup('kickstart-auto-reload', { clear = true }),
+  callback = function()
+    if vim.fn.mode() ~= 'c' then
+      vim.cmd('checktime')
+    end
+  end,
+})
+
+-- Show notification when file is reloaded
+vim.api.nvim_create_autocmd('FileChangedShellPost', {
+  desc = 'Notify when file changes on disk',
+  group = vim.api.nvim_create_augroup('kickstart-file-changed', { clear = true }),
+  callback = function()
+    vim.notify('File changed on disk. Buffer reloaded.', vim.log.levels.INFO)
   end,
 })
 
