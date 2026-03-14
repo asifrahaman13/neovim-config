@@ -231,8 +231,6 @@ vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right win
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
 vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
-vim.keymap.set('n', '<Tab>', ':bnext<CR>')
-vim.keymap.set('n', '<S-Tab>', ':bprevious<CR>')
 
 -- Open specific terminals
 vim.keymap.set('n', '<leader>1', '<cmd>ToggleTerm 1<CR>')
@@ -1703,20 +1701,6 @@ require('lazy').setup({
         vim.keymap.set('t', '<C-' .. i .. '>', '<C-\\><C-N><cmd>ToggleTerm ' .. i .. '<CR>',
           { desc = 'Switch to Terminal ' .. i })
       end
-    end,
-  },
-  -- Neovim tabstop
-  {
-    'akinsho/bufferline.nvim',
-    version = '*',
-    dependencies = 'nvim-tree/nvim-web-devicons',
-    config = function()
-      require('bufferline').setup {
-        options = {
-          diagnostics = 'nvim_lsp',
-          separator_style = 'slant',
-        },
-      }
     end,
   },
 
