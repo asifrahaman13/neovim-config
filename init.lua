@@ -145,6 +145,11 @@ end)
 -- Enable break indent
 vim.opt.breakindent = true
 
+-- Tab display settings - match Cursor's 4-space tab width
+vim.opt.tabstop = 4      -- Display existing tabs as 4 spaces wide
+vim.opt.shiftwidth = 4   -- Use 4 spaces for indentation levels
+vim.opt.softtabstop = 4  -- Tab key inserts 4 spaces worth
+
 -- Save undo history
 vim.opt.undofile = true
 
