@@ -4,12 +4,12 @@ Custom Neovim configuration based on kickstart.nvim with additional enhancements
 
 ## Features
 
-- **Theme**: One Dark Pro with custom background color (#16181D)
-- **Syntax Highlighting**: Full Treesitter support for multiple languages
+- **Theme**: One Dark Pro Night Flat (`#16191d`, flat UI matching VS Code Binaryify)
+- **Syntax Highlighting**: Treesitter (main-branch API)
 - **File Explorer**: nvim-tree on the right side
 - **Git Integration**: gitsigns for git changes visualization
 - **LSP Support**: Configured for Go, Python, JavaScript/TypeScript
-- **Icons**: Material Design icons
+- **Icons**: Exact VS Code Material Icon Theme via `real-icons.nvim` (Kitty image icons) + Nerd Font glyph fallback
 
 ## Supported Languages
 
@@ -42,7 +42,6 @@ Custom Neovim configuration based on kickstart.nvim with additional enhancements
 
 ### Treesitter Syntax Highlighting
 - Proper syntax highlighting for all major programming languages
-- Fixed query loading issues for accurate highlighting
 
 ### File Explorer
 - Toggle with `<Space>e`
@@ -62,10 +61,9 @@ Custom Neovim configuration based on kickstart.nvim with additional enhancements
 
 ## Customizations
 
-- Custom background color: `#16181D`
-- Disabled LSP document highlighting (was causing white text issues)
-- Fixed Treesitter query loading
-- Disabled OneDarkPro custom queries that had undefined highlight groups
+- Theme: One Dark Pro Night Flat (`editor.background` / `sideBar.background` = `#16191d`)
+- Flat UI: sidebar, statusline, and editor share the same background
+- Cursor line `#2c313c`, selection `#3e4452`, line numbers `#667187`
 
 ## Troubleshooting
 
@@ -73,6 +71,11 @@ If syntax highlighting doesn't work:
 1. Run `:checkhealth vim.treesitter`
 2. Ensure parsers are installed: `:TSInstall python go javascript typescript`
 3. Check that termguicolors is enabled: `:set termguicolors?`
+
+If theme looks wrong after changing colors:
+```bash
+rm -rf ~/.cache/nvim/onedarkpro
+```
 
 ## Requirements
 
@@ -84,3 +87,4 @@ If syntax highlighting doesn't work:
 ## Credits
 
 Based on [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim)
+Theme matched to [Binaryify One Dark Pro Night Flat](https://github.com/Binaryify/OneDark-Pro)

@@ -90,21 +90,8 @@ P.S. You can delete this when you're done too. It's your config now! :)
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
--- Set BEDROCK_KEYS for Avante using environment variables
-if vim.env.AWS_ACCESS_KEY_ID and vim.env.AWS_SECRET_ACCESS_KEY and vim.env.AWS_DEFAULT_REGION then
-  vim.env.BEDROCK_KEYS = vim.env.AWS_ACCESS_KEY_ID .. "," .. vim.env.AWS_SECRET_ACCESS_KEY .. "," .. vim.env.AWS_DEFAULT_REGION
-else
-  vim.notify("Warning: AWS environment variables not found. Avante Bedrock provider may not work.", vim.log.levels.WARN)
-end
-
--- Use the compiled curl for Avante by modifying PATH
--- This ensures curl 8.10.1 is used for AWS signature v4 support
-if vim.fn.filereadable('/tmp/curl-8.10.1/src/curl') == 1 then
-  vim.env.PATH = "/tmp/curl-8.10.1/src:" .. (vim.env.PATH or "")
-end
-
 -- Set to true if you have a Nerd Font installed and selected in the terminal
-vim.g.have_nerd_font = false
+vim.g.have_nerd_font = true
 
 -- Enable true color support
 vim.opt.termguicolors = true
@@ -318,49 +305,6 @@ vim.opt.rtp:prepend(lazypath)
 
 -- NOTE: Here is where you install your plugins.
 
--- Minimal Treesitter compatibility shim for plugins that still use old API
-if not package.loaded['nvim-treesitter.parsers'] then
-  package.loaded['nvim-treesitter.parsers'] = {
-    ft_to_lang = function(ft)
-      return vim.treesitter.language.get_lang(ft) or ft
-    end,
-    has_parser = function(lang)
-      local ok = pcall(vim.treesitter.language.inspect, lang or vim.bo.filetype)
-      return ok
-    end,
-    get_parser = function(bufnr, lang)
-      bufnr = bufnr or vim.api.nvim_get_current_buf()
-      if not lang then
-        local ft = vim.bo[bufnr].filetype
-        lang = vim.treesitter.language.get_lang(ft) or ft
-      end
-      local ok, parser = pcall(vim.treesitter.get_parser, bufnr, lang)
-      return ok and parser or nil
-    end,
-  }
-end
-
--- Add nvim-treesitter.configs compatibility shim
-if not package.loaded['nvim-treesitter.configs'] then
-  package.loaded['nvim-treesitter.configs'] = {
-    is_enabled = function(mod, lang, bufnr)
-      -- Check if Treesitter highlighting is available for the language
-      if not lang then
-        return false
-      end
-      local ok = pcall(vim.treesitter.language.inspect, lang)
-      return ok
-    end,
-    get_module = function(mod)
-      -- Return a default enabled module config
-      return {
-        enable = true,
-        disable = {},
-      }
-    end,
-  }
-end
-
 require('lazy').setup({
   -- NOTE: Plugins can be added with a link (or for a github repo: 'owner/repo' link).
   'tpope/vim-sleuth', -- Detect tabstop and shiftwidth automatically
@@ -511,7 +455,8 @@ require('lazy').setup({
   { -- Fuzzy Finder (files, lsp, etc)
     'nvim-telescope/telescope.nvim',
     event = 'VimEnter',
-    branch = '0.1.x',
+    -- 0.1.x breaks with nvim-treesitter `main` (ft_to_lang removed) on Neovim 0.12+
+    branch = 'master',
     dependencies = {
       'nvim-lua/plenary.nvim',
       { -- If encountering errors, see telescope-fzf-native README for installation instructions
@@ -876,25 +821,17 @@ require('lazy').setup({
       --  - settings (table): Override the default settings passed when initializing the server.
       --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
       local servers = {
-        -- clangd = {},
         gopls = {
           settings = {
             gopls = {
+              -- phinite-e2e suites are //go:build e2e. Without this tag gopls
+              -- ignores those files ("no package metadata") and gd fails.
+              buildFlags = { '-tags=e2e' },
+              env = { GOFLAGS = '-tags=e2e' },
               gofumpt = true,
-              analyses = {
-                unusedparams = true,
-              },
+              analyses = { unusedparams = true },
               staticcheck = true,
               semanticTokens = true,
-              codelens = {
-                gc_details = false,
-                generate = true,
-                regenerate_cgo = true,
-                test = true,
-                tidy = true,
-                upgrade_dependency = true,
-                vendor = true,
-              },
             },
           },
         },
@@ -915,19 +852,9 @@ require('lazy').setup({
             typescript = {
               inlayHints = {
                 includeInlayParameterNameHints = 'all',
-                includeInlayParameterNameHintsWhenArgumentMatchesName = false,
                 includeInlayFunctionParameterTypeHints = true,
                 includeInlayVariableTypeHints = true,
-                includeInlayPropertyDeclarationTypeHints = true,
                 includeInlayFunctionLikeReturnTypeHints = true,
-                includeInlayEnumMemberValueHints = true,
-              },
-              suggest = {
-                completeFunctionCalls = true,
-                includeAutomaticOptionalChainCompletions = true,
-              },
-              updateImportsOnFileMove = {
-                enabled = 'always',
               },
               preferences = {
                 includePackageJsonAutoImports = 'auto',
@@ -937,19 +864,8 @@ require('lazy').setup({
             javascript = {
               inlayHints = {
                 includeInlayParameterNameHints = 'all',
-                includeInlayParameterNameHintsWhenArgumentMatchesName = false,
                 includeInlayFunctionParameterTypeHints = true,
                 includeInlayVariableTypeHints = true,
-                includeInlayPropertyDeclarationTypeHints = true,
-                includeInlayFunctionLikeReturnTypeHints = true,
-                includeInlayEnumMemberValueHints = true,
-              },
-              suggest = {
-                completeFunctionCalls = true,
-                includeAutomaticOptionalChainCompletions = true,
-              },
-              updateImportsOnFileMove = {
-                enabled = 'always',
               },
               preferences = {
                 includePackageJsonAutoImports = 'auto',
@@ -958,59 +874,55 @@ require('lazy').setup({
             },
           },
         },
-        --
-
         lua_ls = {
-          -- cmd = { ... },
-          -- filetypes = { ... },
-          -- capabilities = {},
           settings = {
             Lua = {
-              completion = {
-                callSnippet = 'Replace',
-              },
-              -- You can toggle below to ignore Lua_LS's noisy `missing-fields` warnings
-              -- diagnostics = { disable = { 'missing-fields' } },
+              completion = { callSnippet = 'Replace' },
             },
           },
         },
+        bashls = {},
+        jsonls = {},
+        yamlls = {},
+        html = {},
+        cssls = {},
+        dockerls = {},
+        docker_compose_language_service = {},
+        marksman = {},
+        taplo = {},
+        eslint = {},
+        rust_analyzer = {},
       }
 
-      -- Ensure the servers and tools above are installed
-      --
-      -- To check the current status of installed tools and/or manually install
-      -- other tools, you can run
-      --    :Mason
-      --
-      -- You can press `g?` for help in this menu.
-      --
-      -- `mason` had to be setup earlier: to configure its options see the
-      -- `dependencies` table for `nvim-lspconfig` above.
-      --
-      -- You can add other tools here that you want Mason to install
-      -- for you, so that they are available from within Neovim.
+      -- Mason: LSPs above + formatters/linters for Conform
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
-        'stylua', -- Used to format Lua code
-        'gopls', -- Go language server
-        'pyright', -- Python language server
-        'typescript-language-server', -- TypeScript/JavaScript language server
+        'stylua',
+        'prettier',
+        'prettierd',
+        'ruff',
+        'gofumpt',
+        'goimports',
+        'golines',
+        'shfmt',
+        'shellcheck',
+        'hadolint',
+        'markdownlint',
+        'yamlfmt',
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
+      -- Neovim 0.11+ / mason-lspconfig v2: configure via vim.lsp.config, then
+      -- automatic_enable calls vim.lsp.enable(). The old handlers +
+      -- lspconfig[server].setup path is ignored, so settings never applied.
+      for server_name, server in pairs(servers) do
+        server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
+        vim.lsp.config(server_name, server)
+      end
+
       require('mason-lspconfig').setup {
-        ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
-        automatic_installation = false,
-        handlers = {
-          function(server_name)
-            local server = servers[server_name] or {}
-            -- This handles overriding only values explicitly passed
-            -- by the server configuration above. Useful when disabling
-            -- certain features of an LSP (for example, turning off formatting for ts_ls)
-            server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-            require('lspconfig')[server_name].setup(server)
-          end,
-        },
+        ensure_installed = {}, -- installs are driven by mason-tool-installer above
+        automatic_enable = true,
       }
     end,
   },
@@ -1047,11 +959,25 @@ require('lazy').setup({
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
-        -- Conform can also run multiple formatters sequentially
-        -- python = { "isort", "black" },
-        --
-        -- You can use 'stop_after_first' to run the first available formatter from the list
-        -- javascript = { "prettierd", "prettier", stop_after_first = true },
+        python = { 'ruff_organize_imports', 'ruff_format' },
+        go = { 'goimports', 'gofumpt' },
+        javascript = { 'prettierd', 'prettier', stop_after_first = true },
+        javascriptreact = { 'prettierd', 'prettier', stop_after_first = true },
+        typescript = { 'prettierd', 'prettier', stop_after_first = true },
+        typescriptreact = { 'prettierd', 'prettier', stop_after_first = true },
+        json = { 'prettierd', 'prettier', stop_after_first = true },
+        jsonc = { 'prettierd', 'prettier', stop_after_first = true },
+        yaml = { 'prettierd', 'prettier', stop_after_first = true },
+        markdown = { 'prettierd', 'prettier', stop_after_first = true },
+        html = { 'prettierd', 'prettier', stop_after_first = true },
+        css = { 'prettierd', 'prettier', stop_after_first = true },
+        scss = { 'prettierd', 'prettier', stop_after_first = true },
+        sh = { 'shfmt' },
+        bash = { 'shfmt' },
+        zsh = { 'shfmt' },
+        toml = { 'taplo' },
+        dockerfile = { 'prettierd', 'prettier', stop_after_first = true },
+        rust = { 'rustfmt' },
       },
     },
   },
@@ -1189,104 +1115,87 @@ require('lazy').setup({
     end,
   },
 
-  { -- One Dark Pro colorscheme
+  { -- One Dark Pro Night Flat (VS Code Binaryify palette)
     'olimorris/onedarkpro.nvim',
     priority = 1000,
     config = function()
-      -- 1️⃣ Setup OneDarkPro
+      -- Night Flat: classic One Dark syntax on a flat #16191d UI
+      local bg = '#16191d'
+      local float_bg = '#1e2227'
+      local cursorline = '#2c313c'
+      local selection = '#3e4452'
+      local border = '#37393d'
+
       require('onedarkpro').setup {
         colors = {
           onedark = {
-            bg = '#16181c',
+            bg = bg,
+            black = bg,
+            cursorline = cursorline,
+            selection = selection,
+            color_column = cursorline,
+            fold = '#30333d',
+            line_number = '#667187',
+            indentline = '#3b4048',
+            float_bg = float_bg,
+            bg_statusline = bg,
           },
         },
+        highlights = {
+          Normal = { bg = bg },
+          NormalNC = { bg = bg },
+          NormalFloat = { bg = float_bg },
+          FloatBorder = { fg = border, bg = float_bg },
+          SignColumn = { bg = bg },
+          EndOfBuffer = { fg = bg, bg = bg },
+          CursorLine = { bg = cursorline },
+          CursorLineNr = { fg = '#abb2bf', bg = cursorline },
+          LineNr = { fg = '#667187', bg = bg },
+          Visual = { bg = selection },
+          WinSeparator = { fg = border, bg = bg },
+          StatusLine = { fg = '#9da5b4', bg = bg },
+          StatusLineNC = { fg = '#6b717d', bg = bg },
+          TabLine = { fg = '#abb2bf', bg = bg },
+          TabLineFill = { bg = bg },
+          TabLineSel = { fg = '#dcdcdc', bg = '#23272e' },
+          Pmenu = { fg = '#abb2bf', bg = float_bg },
+          PmenuSel = { fg = '#d7dae0', bg = '#2c313a' },
+          TelescopeNormal = { bg = bg },
+          TelescopeBorder = { fg = border, bg = bg },
+          TelescopePromptNormal = { bg = bg },
+          TelescopePromptBorder = { fg = border, bg = bg },
+          TelescopeResultsNormal = { bg = bg },
+          TelescopeResultsBorder = { fg = border, bg = bg },
+          TelescopePreviewNormal = { bg = bg },
+          TelescopePreviewBorder = { fg = border, bg = bg },
+          NvimTreeNormal = { bg = bg },
+          NvimTreeNormalNC = { bg = bg },
+          NvimTreeEndOfBuffer = { fg = bg, bg = bg },
+          NvimTreeWinSeparator = { fg = border, bg = bg },
+          NvimTreeCursorLine = { bg = '#2c313a' },
+          LspReferenceText = { bg = cursorline },
+          LspReferenceRead = { bg = cursorline },
+          LspReferenceWrite = { bg = cursorline },
+          -- Import keywords purple; module/package names yellow (VS Code One Dark Pro)
+          ['@keyword.import'] = { fg = '${purple}' },
+          ['@keyword.import.python'] = { fg = '${purple}' },
+          ['@module'] = { fg = '${yellow}' },
+          ['@module.python'] = { fg = '${yellow}' },
+          -- OneDarkPro custom captures default to Normal fg — force yellow so imports aren't "invisible"
+          ['@odp.import_module'] = { fg = '${yellow}' },
+          ['@odp.import_module.python'] = { fg = '${yellow}' },
+          ['@odp.import_from'] = { fg = '${purple}' },
+          ['@odp.import_from.python'] = { fg = '${purple}' },
+        },
         options = {
+          cursorline = true,
           transparency = false,
           terminal_colors = true,
+          highlight_inactive_windows = false,
         },
       }
 
-      -- 2️⃣ Apply colorscheme
-      vim.cmd.colorscheme 'onedark_dark'
-
-      -- 3️⃣ Function to apply persistent background/highlights
-      local function apply_custom_colors()
-        local bg = '#16181c'
-        local fg_keyword = '#c678dd'
-
-        -- Core editor highlights
-        vim.api.nvim_set_hl(0, 'Normal', { bg = bg })
-        vim.api.nvim_set_hl(0, 'NormalNC', { bg = bg }) -- inactive windows
-        vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg })
-        vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg })
-        vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg, fg = bg })
-        vim.api.nvim_set_hl(0, 'CursorLine', { bg = bg })
-        vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg, fg = bg })
-        -- Set visual selection color
-        vim.api.nvim_set_hl(0, 'Visual', { bg = '#44475a', fg = 'NONE' }) -- Set visual selection color
-
-        -- Line numbers
-        vim.api.nvim_set_hl(0, 'LineNr', { bg = bg, fg = '#3e4451' })
-        vim.api.nvim_set_hl(0, 'CursorLineNr', { bg = bg, fg = '#5c6370' })
-
-        -- Keywords
-        vim.api.nvim_set_hl(0, '@keyword.import', { fg = fg_keyword })
-        vim.api.nvim_set_hl(0, '@keyword', { fg = fg_keyword })
-        -- Ensure import keywords are highlighted in Python
-        vim.api.nvim_set_hl(0, 'pythonImport', { fg = fg_keyword })
-        vim.api.nvim_set_hl(0, 'pythonFrom', { fg = fg_keyword })
-
-        -- LSP reference highlights
-        vim.api.nvim_set_hl(0, 'LspReferenceText', { bg = '#2c313c', underline = false })
-        vim.api.nvim_set_hl(0, 'LspReferenceRead', { bg = '#2c313c', underline = false })
-        vim.api.nvim_set_hl(0, 'LspReferenceWrite', { bg = '#2c313c', underline = false })
-
-        -- 🔥 Python LSP semantic tokens (Pyright / Pylance)
-        vim.api.nvim_set_hl(0, '@lsp.type.namespace', { link = '@keyword' })
-        vim.api.nvim_set_hl(0, '@lsp.type.module', { link = '@keyword' })
-        vim.api.nvim_set_hl(0, '@lsp.type.keyword.python', { link = '@keyword' })
-
-        vim.api.nvim_set_hl(0, 'LspSemanticTokenNamespace', { link = 'Keyword' })
-        vim.api.nvim_set_hl(0, 'LspSemanticTokenModule', { link = 'Keyword' })
-        vim.api.nvim_set_hl(0, 'LspSemanticTokenKeyword', { link = 'Keyword' })
-
-        -- NvimTree / file explorer
-        vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg })
-        vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg })
-        vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg, fg = bg })
-        vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg, fg = bg })
-        vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg })
-        vim.api.nvim_set_hl(0, 'NvimTreeStatusLine', { bg = bg })
-        vim.api.nvim_set_hl(0, 'NvimTreeStatusLineNC', { bg = bg })
-
-        -- Telescope
-        vim.api.nvim_set_hl(0, 'TelescopeNormal', { bg = bg })
-        vim.api.nvim_set_hl(0, 'TelescopeBorder', { bg = bg, fg = '#5c6370' })
-        vim.api.nvim_set_hl(0, 'TelescopePromptNormal', { bg = bg })
-        vim.api.nvim_set_hl(0, 'TelescopePromptBorder', { bg = bg, fg = '#5c6370' })
-        vim.api.nvim_set_hl(0, 'TelescopeResultsNormal', { bg = bg })
-        vim.api.nvim_set_hl(0, 'TelescopeResultsBorder', { bg = bg, fg = '#5c6370' })
-        vim.api.nvim_set_hl(0, 'TelescopePreviewNormal', { bg = bg })
-        vim.api.nvim_set_hl(0, 'TelescopePreviewBorder', { bg = bg, fg = '#5c6370' })
-        vim.api.nvim_set_hl(0, 'TelescopeTitle', { bg = bg, fg = '#61afef', bold = true })
-
-        -- Terminal (ToggleTerm) highlights
-        vim.api.nvim_set_hl(0, 'Terminal', { bg = bg })
-      end
-
-      -- 4️⃣ Apply immediately
-      apply_custom_colors()
-
-      -- 5️⃣ Autocmd: reapply whenever a window, buffer, or filetype opens
-      local group = vim.api.nvim_create_augroup('PersistentColors', { clear = true })
-      vim.api.nvim_create_autocmd(
-        { 'WinEnter', 'BufWinEnter', 'BufEnter', 'FileType', 'WinNew', 'BufReadPost', 'BufRead' },
-        { group = group, callback = apply_custom_colors }
-      )
-
-      -- 6️⃣ Extra aggressive: timer to catch plugins that override colors
-      local timer = vim.loop.new_timer()
-      timer:start(0, 200, vim.schedule_wrap(apply_custom_colors))
+      vim.cmd.colorscheme 'onedark'
     end,
   },
 
@@ -1331,193 +1240,74 @@ require('lazy').setup({
     end,
   },
 
-  { -- Material Design icons
+  { -- Material Design glyph icons (fallback when not in Kitty/Ghostty)
     'DaikyXendo/nvim-material-icon',
+    lazy = false,
     dependencies = { 'nvim-tree/nvim-web-devicons' },
+    config = function()
+      require('nvim-web-devicons').setup {
+        color_icons = true,
+        default = true,
+      }
+    end,
   },
 
   { -- File explorer on the right
     'nvim-tree/nvim-tree.lua',
     dependencies = { 'nvim-tree/nvim-web-devicons' },
     config = function()
-      -- Disable nvim-tree from changing highlights
-      vim.g.nvim_tree_respect_buf_cwd = 1
+      vim.g.loaded_netrw = 1
+      vim.g.loaded_netrwPlugin = 1
 
       require('nvim-tree').setup {
         view = {
-          side = 'right', -- Show the tree on the right
+          side = 'right',
           width = 30,
         },
         filters = {
-          dotfiles = false,  -- Show dotfiles (like .env, .gitignore, etc.)
+          dotfiles = false,
         },
         actions = {
           open_file = {
-            quit_on_open = false, -- Keep tree open after opening a file
+            quit_on_open = false,
           },
         },
         renderer = {
           highlight_git = true,
           root_folder_label = false,
-          indent_markers = {
-            enable = false,
-          },
+          indent_markers = { enable = false },
           highlight_opened_files = 'none',
         },
-        -- Prevent nvim-tree from setting its own highlights
         hijack_netrw = true,
-        sync_root_with_cwd = false,
-        update_focused_file = {
-          enable = false,
-        },
-        -- Force nvim-tree to use our background color
-        on_attach = function(bufnr)
-          local api = require 'nvim-tree.api'
-
-          -- Default keybindings
-          local function opts(desc)
-            return { desc = 'nvim-tree: ' .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
-          end
-
-          -- Essential keybindings
-          vim.keymap.set('n', '<CR>', function()
-            api.node.open.edit()
-            -- Force background fix after opening file
-            vim.defer_fn(function()
-              local bg_color = '#16181D'
-              local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
-              local normal_fg = normal_hl.fg or 11252415
-              vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
-            end, 50)
-          end, opts 'Open')
-
-          vim.keymap.set('n', 'o', function()
-            api.node.open.edit()
-            -- Force background fix after opening file
-            vim.defer_fn(function()
-              local bg_color = '#16181D'
-              local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
-              local normal_fg = normal_hl.fg or 11252415
-              vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
-            end, 50)
-          end, opts 'Open')
-
-          vim.keymap.set('n', '<2-LeftMouse>', api.node.open.edit, opts 'Open')
-          vim.keymap.set('n', 'v', api.node.open.vertical, opts 'Open: Vertical Split')
-          vim.keymap.set('n', 's', api.node.open.horizontal, opts 'Open: Horizontal Split')
-          vim.keymap.set('n', 't', api.node.open.tab, opts 'Open: New Tab')
-          vim.keymap.set('n', '<Tab>', api.node.open.preview, opts 'Open Preview')
-          vim.keymap.set('n', 'R', api.tree.reload, opts 'Refresh')
-          vim.keymap.set('n', 'a', api.fs.create, opts 'Create')
-          vim.keymap.set('n', 'd', api.fs.remove, opts 'Delete')
-          vim.keymap.set('n', 'r', api.fs.rename, opts 'Rename')
-          vim.keymap.set('n', 'x', api.fs.cut, opts 'Cut')
-          vim.keymap.set('n', 'c', api.fs.copy.node, opts 'Copy')
-          vim.keymap.set('n', 'p', api.fs.paste, opts 'Paste')
-          vim.keymap.set('n', 'y', api.fs.copy.filename, opts 'Copy Name')
-          vim.keymap.set('n', 'Y', api.fs.copy.relative_path, opts 'Copy Relative Path')
-          vim.keymap.set('n', 'gy', api.fs.copy.absolute_path, opts 'Copy Absolute Path')
-          vim.keymap.set('n', 'q', api.tree.close, opts 'Close')
-          vim.keymap.set('n', 'g?', api.tree.toggle_help, opts 'Help')
-
-          -- Navigation
-          vim.keymap.set('n', 'P', api.node.navigate.parent, opts 'Parent Directory')
-          vim.keymap.set('n', 'K', api.node.navigate.sibling.first, opts 'First Sibling')
-          vim.keymap.set('n', 'J', api.node.navigate.sibling.last, opts 'Last Sibling')
-          vim.keymap.set('n', '-', api.tree.change_root_to_parent, opts 'Up')
-
-          -- When nvim-tree attaches, immediately fix colors
-          vim.defer_fn(function()
-            local bg_color = '#16181D'
-            local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
-            local normal_fg = normal_hl.fg or 11252415
-            vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
-          end, 10)
-        end,
+        sync_root_with_cwd = true,
+        update_focused_file = { enable = true },
       }
 
-      -- Keymap to toggle file explorer
       vim.keymap.set('n', '<leader>e', ':NvimTreeToggle<CR>', { desc = 'Toggle file explorer' })
 
-      -- Disable default netrw (Explore) and use nvim-tree instead
-      vim.g.loaded_netrw = 1
-      vim.g.loaded_netrwPlugin = 1
-
-      -- Create :Explore command that opens nvim-tree
       vim.api.nvim_create_user_command('Explore', function()
         vim.cmd 'NvimTreeOpen'
       end, { desc = 'Open file explorer (nvim-tree)' })
 
-      -- Also create shorter :E command
       vim.api.nvim_create_user_command('E', function()
         vim.cmd 'NvimTreeOpen'
       end, { desc = 'Open file explorer (nvim-tree)' })
-
-      -- Ensure background colors persist when nvim-tree opens/closes
-      vim.api.nvim_create_autocmd({ 'FileType' }, {
-        pattern = 'NvimTree',
-        callback = function()
-          local bg_color = '#16181D'
-          -- Reapply all background colors
-          vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg_color, fg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeNormal', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeNormalNC', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeEndOfBuffer', { bg = bg_color, fg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeWinSeparator', { bg = bg_color, fg = bg_color })
-          vim.api.nvim_set_hl(0, 'NvimTreeCursorLine', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
-          vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
-
-          -- Force all windows to update
-          vim.cmd 'redraw'
-        end,
-      })
-
-      -- Also fix when NvimTree buffer is entered
-      vim.api.nvim_create_autocmd({ 'BufEnter' }, {
-        callback = function()
-          if vim.bo.filetype == 'NvimTree' then
-            -- Delay to ensure nvim-tree has finished setting up
-            vim.defer_fn(function()
-              local bg_color = '#16181D'
-              -- Get current Normal fg to preserve syntax colors
-              local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
-              local normal_fg = normal_hl.fg or 11252415
-
-              vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
-              vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
-              vim.api.nvim_set_hl(0, 'EndOfBuffer', { bg = bg_color, fg = bg_color })
-              vim.api.nvim_set_hl(0, 'SignColumn', { bg = bg_color })
-              vim.api.nvim_set_hl(0, 'WinSeparator', { bg = bg_color, fg = bg_color })
-              vim.cmd 'redraw'
-            end, 50)
-          end
-        end,
-      })
-
-      -- Additional aggressive fix: reapply after any NvimTree* command
-      vim.api.nvim_create_autocmd({ 'User' }, {
-        pattern = 'NvimTree*',
-        callback = function()
-          vim.defer_fn(function()
-            local bg_color = '#16181D'
-            local normal_hl = vim.api.nvim_get_hl(0, { name = 'Normal' })
-            local normal_fg = normal_hl.fg or 11252415
-            vim.api.nvim_set_hl(0, 'Normal', { bg = bg_color, fg = normal_fg })
-            vim.api.nvim_set_hl(0, 'NormalFloat', { bg = bg_color })
-          end, 100)
-        end,
-      })
     end,
   },
 
-  { -- Highlight, edit, and navigate code
+  { -- Highlight, edit, and navigate code (nvim-treesitter main / Neovim 0.12+)
     'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
     build = ':TSUpdate',
-    opts = {
-      ensure_installed = {
+    config = function()
+      -- Broken default Xcode 27 SDK breaks parser compiles; prefer a working SDK.
+      local sdk = '/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk'
+      if vim.uv.fs_stat(sdk) then
+        vim.env.SDKROOT = sdk
+      end
+
+      local parsers = {
         'bash',
         'c',
         'diff',
@@ -1533,80 +1323,28 @@ require('lazy').setup({
         'python',
         'javascript',
         'typescript',
-      },
-      -- Autoinstall languages that are not installed
-      auto_install = true,
-      highlight = {
-        enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'python' }, -- Enable Vim regex highlighting for Python to fix import highlighting
-      },
-      indent = { enable = true, disable = { 'ruby' } },
-    },
-    config = function(_, opts)
-      -- Add Treesitter runtime queries to runtimepath
-      local treesitter_path = vim.fn.stdpath 'data' .. '/lazy/nvim-treesitter'
-      vim.opt.runtimepath:append(treesitter_path .. '/runtime')
+        'tsx',
+        'json',
+        'yaml',
+        'toml',
+        'dockerfile',
+        'rust',
+      }
 
-      -- Setup Treesitter with modern API
-      vim.g.do_filetype_lua = 1
+      require('nvim-treesitter').install(parsers)
 
-      -- Enable Treesitter highlighting for all buffers
-      vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile', 'FileType' }, {
+      vim.api.nvim_create_autocmd('FileType', {
+        group = vim.api.nvim_create_augroup('treesitter-highlight', { clear = true }),
         callback = function(args)
-          local buf = args.buf
-          local ft = vim.bo[buf].filetype
-          if ft ~= '' and not vim.treesitter.highlighter.active[buf] then
-            pcall(vim.treesitter.start, buf, ft)
+          local ok = pcall(vim.treesitter.start, args.buf)
+          if ok then
+            pcall(function()
+              vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            end)
           end
         end,
       })
-
-      -- Fix Python import highlighting with OneDark Pro theme
-      local function fix_python_imports()
-        -- OneDark Pro colors
-        local yellow = '#e5c07b'  -- For module names
-        local purple = '#c678dd'  -- For import keywords (OneDarkPro purple/violet)
-
-        -- Import keywords (import, from, as) should be purple like other keywords
-        vim.api.nvim_set_hl(0, '@keyword.import', { fg = purple })
-        vim.api.nvim_set_hl(0, '@keyword.import.python', { fg = purple })
-        vim.api.nvim_set_hl(0, '@include.python', { fg = purple })
-        vim.api.nvim_set_hl(0, '@odp.import_from.python', { fg = purple })
-
-        -- Module names should be yellow (like in Cursor's OneDarkPro)
-        vim.api.nvim_set_hl(0, '@odp.import_module.python', { fg = yellow })
-        vim.api.nvim_set_hl(0, '@module', { fg = yellow })
-        vim.api.nvim_set_hl(0, '@module.python', { fg = yellow })
-      end
-
-      -- Apply fix after colorscheme loads
-      vim.api.nvim_create_autocmd('ColorScheme', {
-        callback = function()
-          -- Small delay to ensure OneDarkPro highlights are set first
-          vim.defer_fn(fix_python_imports, 10)
-        end,
-      })
-
-      -- Apply fix when opening Python files
-      vim.api.nvim_create_autocmd('FileType', {
-        pattern = 'python',
-        callback = fix_python_imports,
-      })
-
-      -- Apply fix immediately if we're already using OneDarkPro
-      if vim.g.colors_name and vim.g.colors_name:match('onedark') then
-        fix_python_imports()
-      end
     end,
-    -- There are additional nvim-treesitter modules that you can use to interact
-    -- with nvim-treesitter. You should go explore a few and see what interests you:
-    --
-    --    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
-    --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
-    --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
   },
 
   -- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
@@ -1715,13 +1453,14 @@ require('lazy').setup({
     config = function()
       require('auto-save').setup {
         enabled = true,
-        trigger_events = { 'InsertLeave', 'FocusLost', 'BufLeave' }, -- when to save
-        debounce_delay = 200, -- delay in ms
-        execution_message = {
-          enabled = true, -- disable "auto saved" msg
+        trigger_events = {
+          immediate_save = { 'BufLeave', 'FocusLost' },
+          defer_save = { 'InsertLeave', 'TextChanged' },
+          cancel_deferred_save = { 'InsertEnter' },
         },
+        debounce_delay = 200,
         condition = function(buf)
-          return vim.bo[buf].modified and vim.fn.expand '%' ~= ''
+          return vim.bo[buf].modifiable and vim.bo[buf].modified and vim.fn.expand '%' ~= ''
         end,
       }
     end,
@@ -1785,136 +1524,6 @@ require('lazy').setup({
     end,
   },
 
-  -- Avante AI coding assistant
-  {
-    'yetone/avante.nvim',
-    event = 'VeryLazy',
-    lazy = false,
-    version = false, -- Set this to "*" to always pull the latest release version, or set it to false to update to the latest commit.
-    opts = {
-      -- add any opts here
-      provider = 'bedrock', -- Use AWS Bedrock with provided credentials
-      auto_suggestions = true, -- Enable auto inline suggestions
-      auto_set_keymaps = true, -- Automatically set up keymaps
-      auto_set_highlight_group = true, -- Auto set highlight groups
-      suggestions = {
-        enabled = true, -- Enable suggestions
-        auto_trigger = true, -- Auto trigger suggestions while typing
-        debounce = 150, -- Debounce time in milliseconds
-      },
-      hints = { enabled = true }, -- Enable hints
-      windows = {
-        position = "right", -- Position of avante window
-        wrap = true, -- Enable line wrapping
-        width = 30, -- Window width percentage
-        sidebar_header = {
-          align = "center", -- left, center, right for title
-          rounded = true,
-        },
-      },
-      highlights = {
-        diff = {
-          current = "DiffText",
-          incoming = "DiffAdd",
-        },
-      },
-      --- @alias Provider "claude" | "openai" | "azure" | "gemini" | "cohere" | "copilot" | "bedrock" | [string]
-      providers = {
-        bedrock = {
-          model = 'us.anthropic.claude-sonnet-4-20250514-v1:0',
-          extra_request_body = {
-            temperature = 0,
-            max_tokens = 4096,
-          },
-        },
-        -- Alternative Claude configuration (if needed)
-        claude = {
-          endpoint = 'https://api.anthropic.com',
-          model = 'claude-3-5-sonnet-20241022',
-          extra_request_body = {
-            temperature = 0,
-            max_tokens = 4096,
-          },
-        },
-      },
-      behaviour = {
-        auto_suggestions = true, -- Experimental stage
-        auto_set_keymaps = true,
-        auto_apply_diff_after_generation = false,
-        support_paste_from_clipboard = false,
-      },
-      mappings = {
-        --- @class AvanteConflictMappings
-        diff = {
-          ours = "co",
-          theirs = "ct",
-          all_theirs = "ca",
-          both = "cb",
-          cursor = "cc",
-          next = "]x",
-          prev = "[x",
-        },
-        suggestion = {
-          accept = "<M-l>",
-          next = "<M-]>",
-          prev = "<M-[>",
-          dismiss = "<C-]>",
-        },
-        jump = {
-          next = "]]",
-          prev = "[[",
-        },
-        submit = {
-          normal = "<CR>",
-          insert = "<C-s>",
-        },
-        sidebar = {
-          apply_all = "A",
-          apply_cursor = "a",
-          switch_windows = "<Tab>",
-          reverse_switch_windows = "<S-Tab>",
-        },
-      },
-    },
-    -- if you want to build from source then do `make BUILD_FROM_SOURCE=true`
-    build = 'make',
-    -- build = "powershell -ExecutionPolicy Bypass -File Build.ps1 -BuildFromSource false" -- for windows
-    dependencies = {
-      'stevearc/dressing.nvim',
-      'nvim-lua/plenary.nvim',
-      'MunifTanjim/nui.nvim',
-      -- The below dependencies are optional,
-      'hrsh7th/nvim-cmp', -- autocompletion for avante commands and mentions
-      'nvim-tree/nvim-web-devicons', -- or echasnovski/mini.icons
-      'zbirenbaum/copilot.lua', -- for providers='copilot'
-      {
-        -- support for image pasting
-        'HakonHarnes/img-clip.nvim',
-        event = 'VeryLazy',
-        opts = {
-          -- recommended settings
-          default = {
-            embed_image_as_base64 = false,
-            prompt_for_file_name = false,
-            drag_and_drop = {
-              insert_mode = true,
-            },
-            -- required for Windows users
-            use_absolute_path = true,
-          },
-        },
-      },
-      {
-        -- Make sure to set this up properly if you have lazy=true
-        'MeanderingProgrammer/render-markdown.nvim',
-        opts = {
-          file_types = { 'markdown', 'Avante' },
-        },
-        ft = { 'markdown', 'Avante' },
-      },
-    },
-  },
-
   -- NOTE: Next step on your Neovim journey: Add/Configure additional plugins for Kickstart
   --
   --  Here are some example plugins that I've included in the Kickstart repository.
@@ -1931,7 +1540,7 @@ require('lazy').setup({
   --    This is the easiest way to modularize your config.
   --
   --  Uncomment the following line and add your plugins to `lua/custom/plugins/*.lua` to get going.
-  -- { import = 'custom.plugins' },
+  { import = 'custom.plugins' },
   --
   -- For additional information with loading, sourcing and examples see `:help lazy.nvim-🔌-plugin-spec`
   -- Or use telescope!
