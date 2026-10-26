@@ -223,6 +223,13 @@ vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right win
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
 vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
+-- Resize panels (Space + arrow). Click the panel first, then:
+vim.keymap.set('n', '<leader><Right>', '<cmd>vertical resize +5<CR>', { desc = 'Wider panel' })
+vim.keymap.set('n', '<leader><Left>', '<cmd>vertical resize -5<CR>', { desc = 'Narrower panel' })
+vim.keymap.set('n', '<leader><Up>', '<cmd>resize +3<CR>', { desc = 'Taller panel' })
+vim.keymap.set('n', '<leader><Down>', '<cmd>resize -3<CR>', { desc = 'Shorter panel' })
+vim.keymap.set('n', '<leader>=', '<C-w>=', { desc = 'Equalize panels' })
+
 
 -- Open specific terminals
 vim.keymap.set('n', '<leader>1', '<cmd>ToggleTerm 1<CR>')
@@ -435,12 +442,13 @@ require('lazy').setup({
       -- Document existing key chains
       spec = {
         { '<leader>c', group = '[C]ode', mode = { 'n', 'x' } },
-        { '<leader>d', group = '[D]ocument' },
+        { '<leader>d', group = '[D]iff / Document' },
         { '<leader>r', group = '[R]ename' },
         { '<leader>s', group = '[S]earch' },
         { '<leader>w', group = '[W]orkspace' },
         { '<leader>t', group = '[T]oggle' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } },
+        { '<leader>g', group = '[G]it' },
       },
     },
   },
@@ -1466,21 +1474,44 @@ require('lazy').setup({
     end,
   },
 
-  -- File explorere neovim
+  -- Startup dashboard (recent files + recent folders)
   {
     'goolord/alpha-nvim',
-    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    dependencies = {
+      'nvim-tree/nvim-web-devicons',
+      'ahmedkhalf/project.nvim',
+    },
+    event = 'VimEnter',
     config = function()
       local alpha = require 'alpha'
       local dashboard = require 'alpha.themes.dashboard'
 
-      dashboard.section.buttons.val = {
-        dashboard.button('r', '  Recent files', ':Telescope oldfiles<CR>'),
-        dashboard.button('f', '  Find file', ':Telescope find_files<CR>'),
-        dashboard.button('q', '  Quit', ':qa<CR>'),
+      dashboard.section.header.val = {
+        [[                                                    ]],
+        [[ ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗███╗   ███╗ ]],
+        [[ ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║████╗ ████║ ]],
+        [[ ██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║██╔████╔██║ ]],
+        [[ ██║╚██╗██║██╔══╝  ██║   ██║╚██╗ ██╔╝██║██║╚██╔╝██║ ]],
+        [[ ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║ ]],
+        [[ ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝ ]],
+        [[                                                    ]],
       }
 
-      alpha.setup(dashboard.opts)
+      dashboard.section.buttons.val = {
+        dashboard.button('e', '  New file', ':ene <BAR> startinsert <CR>'),
+        dashboard.button('f', '  Find file', ':Telescope find_files <CR>'),
+        dashboard.button('r', '  Recent files', ':Telescope oldfiles <CR>'),
+        dashboard.button('p', '  Recent folders', ':Telescope projects <CR>'),
+        dashboard.button('g', '  Live grep', ':Telescope live_grep <CR>'),
+        dashboard.button('d', '  Git diff', ':DiffviewOpen <CR>'),
+        dashboard.button('c', '  Config', ':e ~/.config/nvim/init.lua <CR>'),
+        dashboard.button('q', '  Quit', ':qa <CR>'),
+      }
+
+      dashboard.section.footer.val = 'Space + dd  →  git diff   |   Space + sp  →  projects'
+
+      dashboard.config.opts.noautocmd = true
+      alpha.setup(dashboard.config)
     end,
   },
   -- For the inline documentation
