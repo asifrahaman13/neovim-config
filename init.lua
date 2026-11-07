@@ -1256,6 +1256,34 @@ require('lazy').setup({
       require('nvim-web-devicons').setup {
         color_icons = true,
         default = true,
+        -- Glyph fallback when real-icons/Kitty images unavailable.
+        -- Colors match official Cedar SVGs (green / brown).
+        override_by_extension = {
+          cedar = {
+            icon = '󰌾',
+            color = '#71A621',
+            cterm_color = '70',
+            name = 'Cedar',
+          },
+          cedarschema = {
+            icon = '󰘦',
+            color = '#A65C19',
+            cterm_color = '130',
+            name = 'CedarSchema',
+          },
+        },
+        override_by_filename = {
+          ['policies.cedar'] = {
+            icon = '󰌾',
+            color = '#71A621',
+            name = 'Cedar',
+          },
+          ['trading.cedarschema'] = {
+            icon = '󰘦',
+            color = '#A65C19',
+            name = 'CedarSchema',
+          },
+        },
       }
     end,
   },
@@ -1287,11 +1315,30 @@ require('lazy').setup({
           highlight_opened_files = 'none',
         },
         hijack_netrw = true,
+        -- Stay on the folder you opened (`nvim .`), don't climb to git root
         sync_root_with_cwd = true,
-        update_focused_file = { enable = true },
+        respect_buf_cwd = true,
+        update_focused_file = {
+          enable = true,
+          update_root = false,
+        },
       }
 
+      -- Keep cwd as the directory passed to `nvim .`
+      vim.api.nvim_create_autocmd('VimEnter', {
+        group = vim.api.nvim_create_augroup('nvim-tree-startup-cwd', { clear = true }),
+        nested = true,
+        callback = function()
+          local arg = vim.fn.argv(0)
+          if arg ~= '' and vim.fn.isdirectory(arg) == 1 then
+            vim.cmd.cd(vim.fn.fnamemodify(arg, ':p'))
+          end
+        end,
+      })
+
       vim.keymap.set('n', '<leader>e', ':NvimTreeToggle<CR>', { desc = 'Toggle file explorer' })
+      vim.keymap.set('n', '<leader>\\', ':NvimTreeFindFileToggle<CR>', { desc = 'Toggle file explorer (reveal)' })
+      vim.keymap.set('n', '\\', ':NvimTreeFindFileToggle<CR>', { desc = 'Toggle file explorer (reveal)' })
 
       vim.api.nvim_create_user_command('Explore', function()
         vim.cmd 'NvimTreeOpen'
@@ -1318,6 +1365,7 @@ require('lazy').setup({
       local parsers = {
         'bash',
         'c',
+        -- cedar registered in lua/custom/plugins/cedar.lua (not in upstream list)
         'diff',
         'html',
         'lua',

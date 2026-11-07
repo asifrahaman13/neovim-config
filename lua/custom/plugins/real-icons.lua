@@ -1,5 +1,5 @@
 -- Exact VS Code / Cursor Material Icon Theme (PNG/SVG via Kitty graphics).
--- Requires: Kitty or Ghostty, ImageMagick (`magick`), termguicolors.
+-- Cedar: Material has no cedar icons — use official cedar-policy.vscode-cedar SVGs.
 -- Docs: https://github.com/Mirsmog/real-icons.nvim
 
 ---@return string|nil
@@ -13,6 +13,7 @@ local function find_cursor_material_theme()
 end
 
 local material_path = find_cursor_material_theme()
+local cedar_icon_dir = vim.fn.stdpath('config') .. '/icons/cedar'
 
 return {
   'Mirsmog/real-icons.nvim',
@@ -25,9 +26,23 @@ return {
         telescope = true,
         mini_statusline = true,
       },
+      overrides = {
+        -- Official Cedar language icons from cedar-policy.vscode-cedar
+        extensions = {
+          cedar = cedar_icon_dir .. '/cedar.svg',
+          cedarschema = cedar_icon_dir .. '/cedarschema.svg',
+        },
+        filenames = {
+          ['policies.cedar'] = cedar_icon_dir .. '/cedar.svg',
+          ['trading.cedarschema'] = cedar_icon_dir .. '/cedarschema.svg',
+          ['cedarschema'] = cedar_icon_dir .. '/cedarschema.svg',
+        },
+        folders = {
+          cedar = cedar_icon_dir .. '/folder-cedar.svg',
+        },
+      },
     }
 
-    -- Prefer the Material Icon Theme already installed in Cursor.
     if material_path then
       opts.pack = 'material_cursor'
       opts.packs = {

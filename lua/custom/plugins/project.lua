@@ -7,7 +7,10 @@ return {
     dependencies = { 'nvim-telescope/telescope.nvim' },
     config = function()
       require('project_nvim').setup {
-        detection_methods = { 'pattern', 'lsp' },
+        -- Don't auto-chdir to git/project root (breaks `nvim .` + file tree).
+        -- Telescope projects (`<leader>sp`) still switches projects manually.
+        manual_mode = true,
+        detection_methods = { 'pattern' },
         patterns = { '.git', 'Makefile', 'package.json', 'go.mod', 'Cargo.toml', 'pyproject.toml' },
         show_hidden = false,
         silent_chdir = true,
