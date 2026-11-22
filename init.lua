@@ -98,6 +98,7 @@ vim.opt.termguicolors = true
 
 -- Enable syntax highlighting (but let Treesitter take precedence for supported languages)
 vim.cmd 'syntax on'
+-- dotenv filetype + highlight: lua/custom/plugins/dotenv.lua
 
 
 -- Add line spacing (leading) for better readability
@@ -518,8 +519,21 @@ require('lazy').setup({
               preview_width = 0.55,
             },
           },
+          file_ignore_patterns = {
+            'node_modules/',
+            '.git/',
+            'dist/',
+            'build/',
+            '%.lock',
+          },
         },
-        -- pickers = {}
+        pickers = {
+          find_files = {
+            hidden = true,
+            -- Include gitignored locals like bruno/.env / docs/bruno.env
+            no_ignore = true,
+          },
+        },
         extensions = {
           ['ui-select'] = {
             require('telescope.themes').get_dropdown(),
@@ -891,7 +905,22 @@ require('lazy').setup({
         },
         bashls = {},
         jsonls = {},
-        yamlls = {},
+        -- Plain YAML only. Helm templates use filetype `helm` + helm_ls (see custom/plugins/helm.lua).
+        yamlls = {
+          filetypes = { 'yaml', 'yaml.docker-compose', 'yaml.gitlab' },
+        },
+        helm_ls = {
+          settings = {
+            ['helm-ls'] = {
+              yamlls = {
+                enabled = true,
+                path = 'yaml-language-server',
+                -- Keep template diagnostics under helm_ls so {{ }} is not treated as invalid YAML.
+                showDiagnosticsDirectly = false,
+              },
+            },
+          },
+        },
         html = {},
         cssls = {},
         dockerls = {},
@@ -899,7 +928,18 @@ require('lazy').setup({
         marksman = {},
         taplo = {},
         eslint = {},
-        rust_analyzer = {},
+        -- Prefer rustup's rust-analyzer (matches rustc). Mason's copy is often
+        -- months stale and sits earlier on PATH, so gd into std (Option, etc.) breaks.
+        rust_analyzer = {
+          cmd = { vim.fn.expand '~/.cargo/bin/rust-analyzer' },
+          settings = {
+            ['rust-analyzer'] = {
+              cargo = { allFeatures = true },
+              check = { command = 'clippy' },
+              procMacro = { enable = true },
+            },
+          },
+        },
       }
 
       -- Mason: LSPs above + formatters/linters for Conform
@@ -1302,6 +1342,8 @@ require('lazy').setup({
         },
         filters = {
           dotfiles = false,
+          -- Show gitignored locals (bruno/.env, docs/bruno.env, etc.)
+          git_ignored = false,
         },
         actions = {
           open_file = {

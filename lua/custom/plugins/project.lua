@@ -12,7 +12,7 @@ return {
         manual_mode = true,
         detection_methods = { 'pattern' },
         patterns = { '.git', 'Makefile', 'package.json', 'go.mod', 'Cargo.toml', 'pyproject.toml' },
-        show_hidden = false,
+        show_hidden = true,
         silent_chdir = true,
         scope_chdir = 'global',
       }
