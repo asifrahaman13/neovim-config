@@ -1337,7 +1337,7 @@ require('lazy').setup({
 
       require('nvim-tree').setup {
         view = {
-          side = 'right',
+          side = 'left',
           width = 30,
         },
         filters = {
