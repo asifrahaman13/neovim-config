@@ -657,22 +657,31 @@ require('lazy').setup({
             vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
           end
 
+          -- Telescope defaults ignore node_modules/ and dist/. That is fine for
+          -- find_files, but LSP jumps into packages land there (e.g. .d.mts under
+          -- node_modules/@pkg/dist/), so those pickers must not inherit the ignore.
+          local telescope_lsp = function(picker)
+            return function()
+              require('telescope.builtin')[picker] { file_ignore_patterns = {} }
+            end
+          end
+
           -- Jump to the definition of the word under your cursor.
           --  This is where a variable was first declared, or where a function is defined, etc.
           --  To jump back, press <C-t>.
-          map('gd', require('telescope.builtin').lsp_definitions, '[G]oto [D]efinition')
+          map('gd', telescope_lsp 'lsp_definitions', '[G]oto [D]efinition')
 
           -- Find references for the word under your cursor.
-          map('gr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
+          map('gr', telescope_lsp 'lsp_references', '[G]oto [R]eferences')
 
           -- Jump to the implementation of the word under your cursor.
           --  Useful when your language has ways of declaring types without an actual implementation.
-          map('gI', require('telescope.builtin').lsp_implementations, '[G]oto [I]mplementation')
+          map('gI', telescope_lsp 'lsp_implementations', '[G]oto [I]mplementation')
 
           -- Jump to the type of the word under your cursor.
           --  Useful when you're not sure what type a variable is and you want to see
           --  the definition of its *type*, not where it was *defined*.
-          map('<leader>D', require('telescope.builtin').lsp_type_definitions, 'Type [D]efinition')
+          map('<leader>D', telescope_lsp 'lsp_type_definitions', 'Type [D]efinition')
 
           -- Fuzzy find all the symbols in your current document.
           --  Symbols are things like variables, functions, types, etc.
@@ -1163,16 +1172,17 @@ require('lazy').setup({
     end,
   },
 
-  { -- One Dark Pro Night Flat (VS Code Binaryify palette)
+  { -- One Dark Pro + Tokyo Night kitty bg (#1a1b26)
     'olimorris/onedarkpro.nvim',
+    lazy = false,
     priority = 1000,
     config = function()
-      -- Night Flat: classic One Dark syntax on a flat #16191d UI
-      local bg = '#16191d'
-      local float_bg = '#1e2227'
-      local cursorline = '#2c313c'
+      -- Same bg as previous Tokyo Night kitty theme
+      local bg = '#1a1b26'
+      local float_bg = '#1f2335'
+      local cursorline = '#292e42'
       local selection = '#3e4452'
-      local border = '#37393d'
+      local border = '#414868'
 
       require('onedarkpro').setup {
         colors = {
@@ -1189,6 +1199,10 @@ require('lazy').setup({
             bg_statusline = bg,
           },
         },
+        styles = {
+          comments = 'NONE',
+          keywords = 'NONE',
+        },
         highlights = {
           Normal = { bg = bg },
           NormalNC = { bg = bg },
@@ -1201,45 +1215,25 @@ require('lazy').setup({
           LineNr = { fg = '#667187', bg = bg },
           Visual = { bg = selection },
           WinSeparator = { fg = border, bg = bg },
-          StatusLine = { fg = '#9da5b4', bg = bg },
-          StatusLineNC = { fg = '#6b717d', bg = bg },
-          TabLine = { fg = '#abb2bf', bg = bg },
-          TabLineFill = { bg = bg },
-          TabLineSel = { fg = '#dcdcdc', bg = '#23272e' },
-          Pmenu = { fg = '#abb2bf', bg = float_bg },
-          PmenuSel = { fg = '#d7dae0', bg = '#2c313a' },
           TelescopeNormal = { bg = bg },
           TelescopeBorder = { fg = border, bg = bg },
-          TelescopePromptNormal = { bg = bg },
-          TelescopePromptBorder = { fg = border, bg = bg },
-          TelescopeResultsNormal = { bg = bg },
-          TelescopeResultsBorder = { fg = border, bg = bg },
-          TelescopePreviewNormal = { bg = bg },
-          TelescopePreviewBorder = { fg = border, bg = bg },
           NvimTreeNormal = { bg = bg },
-          NvimTreeNormalNC = { bg = bg },
           NvimTreeEndOfBuffer = { fg = bg, bg = bg },
-          NvimTreeWinSeparator = { fg = border, bg = bg },
-          NvimTreeCursorLine = { bg = '#2c313a' },
-          LspReferenceText = { bg = cursorline },
-          LspReferenceRead = { bg = cursorline },
-          LspReferenceWrite = { bg = cursorline },
-          -- Import keywords purple; module/package names yellow (VS Code One Dark Pro)
+          -- Keep embedded terminal same bg as editor
+          TermNormal = { bg = bg },
+          TermNormalNC = { bg = bg },
+          ToggleTerm1 = { bg = bg },
+          Comment = { italic = false },
+          ['@comment'] = { italic = false },
           ['@keyword.import'] = { fg = '${purple}' },
-          ['@keyword.import.python'] = { fg = '${purple}' },
           ['@module'] = { fg = '${yellow}' },
-          ['@module.python'] = { fg = '${yellow}' },
-          -- OneDarkPro custom captures default to Normal fg — force yellow so imports aren't "invisible"
           ['@odp.import_module'] = { fg = '${yellow}' },
-          ['@odp.import_module.python'] = { fg = '${yellow}' },
           ['@odp.import_from'] = { fg = '${purple}' },
-          ['@odp.import_from.python'] = { fg = '${purple}' },
         },
         options = {
           cursorline = true,
           transparency = false,
           terminal_colors = true,
-          highlight_inactive_windows = false,
         },
       }
 
@@ -1474,15 +1468,28 @@ require('lazy').setup({
     version = '*',
     dependencies = { 'nvim-telescope/telescope.nvim' },
     config = function()
+      local term_bg = '#1a1b26'
+      -- nvim-tree width is 30; vertical term = 3x that
+      local nvim_tree_width = 30
       require('toggleterm').setup {
-        size = 15,
+        size = function(term)
+          if term.direction == 'vertical' then
+            return nvim_tree_width * 3
+          end
+          return 15
+        end,
         open_mapping = [[<c-\>]], -- Ctrl + \ for main terminal
         direction = 'horizontal',
         float_opts = {
           border = 'rounded',
-          winblend = 3,
+          winblend = 0,
         },
-        shade_terminals = true,
+        shade_terminals = false,
+        highlights = {
+          Normal = { guibg = term_bg },
+          NormalFloat = { guibg = term_bg },
+          FloatBorder = { guibg = term_bg, guifg = '#414868' },
+        },
         start_in_insert = true,
         close_on_exit = true,
       }
