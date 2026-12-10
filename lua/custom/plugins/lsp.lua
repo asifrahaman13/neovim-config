@@ -341,6 +341,7 @@ return {
         eslint = {},
         -- Prefer rustup's rust-analyzer (matches rustc). Mason's copy is often
         -- months stale and sits earlier on PATH, so gd into std (Option, etc.) breaks.
+        clangd = {},
         rust_analyzer = {
           cmd = { vim.fn.expand '~/.cargo/bin/rust-analyzer' },
           settings = {
@@ -370,6 +371,14 @@ return {
         'hadolint',
         'markdownlint',
         'yamlfmt',
+        -- Debuggers and the Java language server (started by nvim-jdtls, not here).
+        'jdtls',
+        'debugpy',
+        'delve',
+        'js-debug-adapter',
+        'codelldb',
+        'java-debug-adapter',
+        'java-test',
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
@@ -407,7 +416,8 @@ return {
 
       require('mason-lspconfig').setup {
         ensure_installed = {}, -- installs are driven by mason-tool-installer above
-        automatic_enable = true,
+        -- nvim-jdtls attaches the Java debug bundles itself.
+        automatic_enable = { exclude = { 'jdtls' } },
       }
       -- Binary is on PATH; don't wait for Mason's copy before enabling.
       -- This Neovim build has no vim.lsp.codelens.enable; the bundled config calls it.
