@@ -257,7 +257,7 @@ return {
         gopls = {
           settings = {
             gopls = {
-              -- phinite-e2e suites are //go:build e2e. Without this tag gopls
+              -- e2e suites are //go:build e2e. Without this tag gopls
               -- ignores those files ("no package metadata") and gd fails.
               buildFlags = { '-tags=e2e' },
               env = { GOFLAGS = '-tags=e2e' },

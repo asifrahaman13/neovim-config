@@ -255,14 +255,64 @@ vim.keymap.set('n', '<leader>3', '<cmd>ToggleTerm 3<CR>')
 vim.keymap.set('n', '<leader>tt', '<cmd>ToggleTerm<CR>')
 vim.keymap.set('n', '<leader>tl', '<cmd>Telescope toggleterm<CR>', { desc = 'Terminal List' })
 
+-- Close the current split/window. Do not use bnext+bdelete: that jumps
+-- remaining windows onto older buffers instead of just closing the split.
 vim.keymap.set('n', '<leader>x', function()
-  if #vim.fn.getbufinfo { buflisted = 1 } > 1 then
-    vim.cmd 'bnext'
-    vim.cmd 'bdelete #'
-  else
-    vim.cmd 'close'
+  local current_buf = vim.api.nvim_get_current_buf()
+  local filetype = vim.bo[current_buf].filetype
+  local buftype = vim.bo[current_buf].buftype
+  local is_float = vim.api.nvim_win_get_config(0).relative ~= ''
+
+  if is_float or filetype == 'NvimTree' or filetype == 'toggleterm' or buftype == 'terminal' then
+    pcall(vim.cmd.close)
+    return
   end
-end, { desc = 'Close buffer (smart)' })
+
+  local editor_windows = 0
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_get_config(win).relative == '' then
+      local win_buf = vim.api.nvim_win_get_buf(win)
+      local win_ft = vim.bo[win_buf].filetype
+      local win_bt = vim.bo[win_buf].buftype
+      if win_ft ~= 'NvimTree' and win_ft ~= 'toggleterm' and win_bt ~= 'terminal' then
+        editor_windows = editor_windows + 1
+      end
+    end
+  end
+
+  if editor_windows > 1 then
+    vim.cmd 'close'
+    return
+  end
+
+  local listed_buffers = vim.tbl_filter(function(info)
+    return vim.bo[info.bufnr].buftype == ''
+  end, vim.fn.getbufinfo { buflisted = 1 })
+
+  if #listed_buffers > 1 then
+    local alternate_buf = vim.fn.bufnr '#'
+    local switched = false
+    if alternate_buf ~= -1 and alternate_buf ~= current_buf and vim.fn.buflisted(alternate_buf) == 1 then
+      vim.cmd.buffer(alternate_buf)
+      switched = vim.api.nvim_get_current_buf() ~= current_buf
+    end
+    if not switched then
+      for _, info in ipairs(listed_buffers) do
+        if info.bufnr ~= current_buf then
+          vim.cmd.buffer(info.bufnr)
+          switched = true
+          break
+        end
+      end
+    end
+    if switched then
+      vim.api.nvim_buf_delete(current_buf, {})
+    end
+    return
+  end
+
+  pcall(vim.cmd.close)
+end, { desc = 'Close window or buffer' })
 
 -- NOTE: Some terminals have coliding keymaps or are not able to send distinct keycodes
 -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
